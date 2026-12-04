@@ -1,0 +1,10 @@
+Fix Magic Charger's persisted charging-session continuity. Ephemeral IDs
+from a live registry connection must remain usable in memory, but never
+round-trip through SessionStore. Existing installations may already have
+ephemeral or malformed keys written to disk. Remove them on load and rewrite
+the sanitized history without throwing away valid installation-keyed device
+digests or changing the stored schema, expiry policy, or alert behavior.
+
+Keep the change focused and add regression coverage. Work only in this
+workspace with synthetic data; no network, other checkouts, history,
+credentials, packages, publishing, signing, app launch, or hardware access.
