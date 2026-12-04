@@ -24,9 +24,21 @@ SUPPORT.md	3143	1–10	mixed	keep	Human operating and troubleshooting path inclu
 SUPPORT.md	3143	11–15	restatement	keep	User interpretation of mute vs status and unknown vs absent matters beyond implementation.
 SUPPORT.md	3143	16–17	judgment	keep	Anonymous reporting and separating the source of the evidence.
 docs/ARCHITECTURE.md	4019	1–3	restatement	trim	Window and status-item ownership are in AppDelegate, ControlsWindow tests and bundle verification.
-docs/ARCHITECTURE.md	4019	5	mixed	trim	Recovery/backoff, one reader and rechecks are in CollectionScheduler, ObservationRecovery and telemetry tests; retain snapshot/freshness rationale.
-docs/ARCHITECTURE.md	4019	7	mixed	trim	Decoder, labels, mute and full status rules have implementation and integration proofs; durable invalid-ID exclusion now separately tested for load and save.
-docs/ARCHITECTURE.md	4019	9	mixed	trim	Lifecycle/test suites own alert boundaries, permission and ticket behavior; preserve operator-visible evidence limitation.
+docs/ARCHITECTURE.md	4019	5	restatement	trim	Registry callbacks and one atomic read per supported service: AccessoryMonitor.read and registration/interest handling.
+docs/ARCHITECTURE.md	4019	5	enforceable	trim	Fixed 250ms coalescence, one in-flight read plus final buffered read: TelemetryTests with deterministic fake scheduling.
+docs/ARCHITECTURE.md	4019	5	enforceable	trim	Fixed fallback intervals and generation invalidation on sleep: CollectionScheduler, AppDelegate and lifecycle tests.
+docs/ARCHITECTURE.md	4019	5	enforceable	trim	Backoff independently retries registry registration and enumeration; RegistryRecoveryTests.
+docs/ARCHITECTURE.md	4019	5	enforceable	trim	Unsupported-product preflight and revalidation, one snapshot, error versus success-empty: TelemetryTests and AccessoryMonitor.
+docs/ARCHITECTURE.md	4019	5	judgment	retain rationale	Scheduler time cannot establish driver freshness; separate service snapshots cannot be atomic across services.
+docs/ARCHITECTURE.md	4019	7	enforceable	trim	Tri-state decoder and conflict suppression: ChargingDecoderTests and TelemetryTests.
+docs/ARCHITECTURE.md	4019	7	enforceable	trim	Local keyed stable identity and no registry-only persistence: DeviceSettingsTests and new SessionPersistenceAuditTests.
+docs/ARCHITECTURE.md	4019	7	enforceable	trim	Generic local labels and per-device mute; no backlog, stale ticket or use of personalized names: DeviceSettingsTests and DeviceControlsIntegrationTests.
+docs/ARCHITECTURE.md	4019	7	enforceable	trim	Cache glyph/layout, no charging amount for idle, unknown or stale, and full precedence when visible: MenuBarContentTests and MenuBarIconTests.
+docs/ARCHITECTURE.md	4019	9	enforceable	trim	Start needs verified idle; fresh process-local baseline required after disruptions: ChargingStartTests and LifecycleRegressionTests.
+docs/ARCHITECTURE.md	4019	9	enforceable	trim	Persist only bounded history, prune even without telemetry, consume historical and disabled thresholds: ThresholdTests, FullChargeTests and SessionPersistenceAuditTests.
+docs/ARCHITECTURE.md	4019	9	enforceable	trim	100% Boolean not enough for full; pick only highest eligible threshold: FullChargeTests and ThresholdTests.
+docs/ARCHITECTURE.md	4019	9	enforceable	trim	Authorization separate from preferences and pending requests; async stale/denied/failed sends do not replay: AlertIntegrationTests and NotificationReadinessTests.
+docs/ARCHITECTURE.md	4019	9	judgment	retain rationale	A UserNotifications submission result is not an observation of real delivery or a desktop banner.
 docs/ARCHITECTURE.md	4019	11	judgment	keep	Public Apple API choice and references are design rationale, not function source.
 docs/PRIVACY.md	1181	1–5	judgment	keep	Public data handling and user disclosure.
 docs/PRIVACY.md	1181	6–7	mixed	keep	30-day behavior backed by persistence tests; pseudonymity, notification retention and manual reset policy are user context.
