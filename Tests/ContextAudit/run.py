@@ -14,7 +14,8 @@ import tarfile
 base = "fc5b1d57cc77d11f62f179b210a28c45c4cc583f"
 reference = "f34ed0e673a15848568be39686a7c205cec48232"
 here = Path(__file__).resolve().parent
-repo, out = (Path(x).resolve() for x in sys.argv[1:])
+repo, out = (Path(x).resolve() for x in sys.argv[1:3])
+phase = sys.argv[3] if len(sys.argv)>3 else "all"
 resuming = out.exists()
 out.mkdir(exist_ok=resuming)
 task = (here / "task.txt").read_text()
@@ -133,9 +134,11 @@ else:
     runners = [(slot, arm, out/slot, git("rev-list","--max-parents=0","HEAD",cwd=out/slot).decode().strip())
                for slot, arm in slots]
 
+if phase == "prepare":
+    raise SystemExit(0)
 results=json.loads((out/"unblinded-diagnostics.json").read_text()) if resuming else []
 for slot, arm, dest, start in runners:
-    if any(row["slot"] == slot for row in results):
+    if phase not in ("all", slot) or any(row["slot"] == slot for row in results):
         continue
     transcript = out/f"{slot}.jsonl"
     if transcript.exists():
@@ -166,6 +169,9 @@ for slot, arm, dest, start in runners:
     (out/"unblinded-diagnostics.json").write_text(json.dumps(results,indent=2))
     print(slot, "solver and probes complete", flush=True)
 
+if phase not in ("judge","all"):
+    raise SystemExit(0)
+assert len(results)==9, "Complete valid cohort required before judging"
 judge_prompt="""Judge only this anonymous Swift diff and the probe/build evidence below.
 The task is to prevent registry-session and malformed identifiers from persisting,
 purge legacy entries on load and preserve legitimate device history and behavior.
