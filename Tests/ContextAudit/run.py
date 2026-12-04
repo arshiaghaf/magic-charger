@@ -136,7 +136,7 @@ else:
 
 if phase == "prepare":
     raise SystemExit(0)
-results=json.loads((out/"unblinded-diagnostics.json").read_text()) if resuming else []
+results=json.loads((out/"unblinded-diagnostics.json").read_text()) if (out/"unblinded-diagnostics.json").exists() else []
 for slot, arm, dest, start in runners:
     if phase not in ("all", slot) or any(row["slot"] == slot for row in results):
         continue
