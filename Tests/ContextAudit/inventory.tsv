@@ -1,0 +1,42 @@
+path	bytes	lines	class	disposition	and_basis
+.github/pull_request_template.md	204	1–10	judgment	keep	Contributor asks for context and limits; exact-head review is a merge gate, not evidence supplied by template.
+ARTWORK.md	1578	1–19	judgment	keep	Legal attribution and artwork scope cannot be inferred from file presence or tests.
+CHANGELOG.md	859	1–16	judgment	keep	Public source-preview history and release qualifiers are not build assertions.
+CONTRIBUTING.md	1871	1–4	judgment	keep	Human contribution routing and redact-before-sharing judgment.
+CONTRIBUTING.md	1871	5–11	restatement	condense	Toolchain floor already in Package.swift; commands remain useful operator entry point.
+CONTRIBUTING.md	1871	12–13	enforceable	condense	Package.swift has no external runtime dependency and CI validates build; distinguish no fixture injection from human toolchain authorization.
+CONTRIBUTING.md	1871	14–15	judgment	keep	Review, attribution and validation expectations guide human/maintainer decisions.
+CONTRIBUTING.md	1871	16–17	mixed	condense	Keep legal texts and artifact terms; private tracked-file exclusion now enforced in CI.
+README.md	9330	1–12	judgment	keep	Human product purpose and accuracy limits at the entry point.
+README.md	9330	13–24	restatement	keep	Compact human-facing feature inventory; app and UI tests are behavior authority.
+README.md	9330	25–37	judgment	keep	Availability is a publication decision; no release created by this audit.
+README.md	9330	38–50	mixed	keep	Distribution and bootstrap directions for operator; Package.swift and build script specify target and toolchain.
+README.md	9330	51–64	judgment	keep	Human verification and Gatekeeper decision; no change to security settings authorized.
+README.md	9330	65–76	mixed	keep	ChargingDecoder defines profiles and boundary behavior; manual observed evidence retained.
+README.md	9330	77–84	mixed	keep	Timers are in source; published caveats about freshness, visibility, unknown device cases and scope remain for readers.
+README.md	9330	85–89	judgment	keep	Actual upgrade/permission guidance rather than agent boilerplate.
+README.md	9330	90–97	mixed	keep	Privacy promises and Apple assets disclosures matter to users; not trusted as enforcement.
+README.md	9330	98–109	mixed	keep	Public shortcuts, local vs real-world testing limitation; CI build/check statements independently defined.
+README.md	9330	110–114	judgment	keep	License and attribution.
+SECURITY.md	696	1–5	judgment	keep	Responsible disclosure contact and public-reporting limits.
+SECURITY.md	696	6–7	judgment	keep	Security commitments are user-facing and cannot be removed because current code seems compatible.
+SUPPORT.md	3143	1–10	mixed	keep	Human operating and troubleshooting path including exclusions, permissions and migration advice.
+SUPPORT.md	3143	11–15	restatement	keep	User interpretation of mute vs status and unknown vs absent matters beyond implementation.
+SUPPORT.md	3143	16–17	judgment	keep	Anonymous reporting and separating the source of the evidence.
+docs/ARCHITECTURE.md	4019	1–3	restatement	trim	Window and status-item ownership are in AppDelegate, ControlsWindow tests and bundle verification.
+docs/ARCHITECTURE.md	4019	5	mixed	trim	Recovery/backoff, one reader and rechecks are in CollectionScheduler, ObservationRecovery and telemetry tests; retain snapshot/freshness rationale.
+docs/ARCHITECTURE.md	4019	7	mixed	trim	Decoder, labels, mute and full status rules have implementation and integration proofs; durable invalid-ID exclusion now separately tested for load and save.
+docs/ARCHITECTURE.md	4019	9	mixed	trim	Lifecycle/test suites own alert boundaries, permission and ticket behavior; preserve operator-visible evidence limitation.
+docs/ARCHITECTURE.md	4019	11	judgment	keep	Public Apple API choice and references are design rationale, not function source.
+docs/PRIVACY.md	1181	1–5	judgment	keep	Public data handling and user disclosure.
+docs/PRIVACY.md	1181	6–7	mixed	keep	30-day behavior backed by persistence tests; pseudonymity, notification retention and manual reset policy are user context.
+docs/PRIVACY.md	1181	8–9	judgment	keep	Manual redaction limit, not a blanket claim.
+docs/RELEASE.md	2440	1–6	judgment	keep	Artifact preparation does not grant publication/signing/hardware authorization.
+docs/RELEASE.md	2440	7–14	mixed	keep	Operator commands and versioned artifact handling; scripts are authoritative for build knobs.
+docs/RELEASE.md	2440	15–22	enforceable	keep	Workflow/script commits, validates and identifies exact head; operator must interpret local build source completeness.
+docs/RELEASE.md	2440	23–30	mixed	keep	Bundle validator encodes release invariants; human notarization/trust distinction remains.
+docs/RELEASE.md	2440	31–38	mixed	keep	Executable packaging rejection cases exist; human evidence boundaries stay explicit.
+docs/VALIDATION.md	4558	1–8	mixed	keep	Separate observed hardware specifics from deterministic checks.
+docs/VALIDATION.md	4558	9–19	judgment	keep	Unverified physical, minimum OS and accessibility claims require manual evidence.
+docs/VALIDATION.md	4558	20–35	mixed	keep	Real hardware procedures and anonymous evidence; relevant simulated cases remain backed by unit and integration tests.
+docs/VALIDATION.md	4558	36–37	mixed	keep	Operator test commands and visible-delivery exclusion.
