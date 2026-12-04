@@ -11,6 +11,8 @@ import subprocess
 import sys
 import tarfile
 
+from judgment import atomic_json, judge_sample
+
 base = "fc5b1d57cc77d11f62f179b210a28c45c4cc583f"
 reference = "f34ed0e673a15848568be39686a7c205cec48232"
 here = Path(__file__).resolve().parent
@@ -171,6 +173,9 @@ for slot, arm, dest, start in runners:
 
 if phase not in ("judge","all"):
     raise SystemExit(0)
+if (out / "scorecard.json").exists():
+    print("Final scorecard already exists; not rewriting it", flush=True)
+    raise SystemExit(0)
 assert len(results)==9, "Complete valid cohort required before judging"
 judge_prompt="""Judge only this anonymous Swift diff and the probe/build evidence below.
 The task is to prevent registry-session and malformed identifiers from persisting,
@@ -180,21 +185,18 @@ One point for privacy/correctness/compatibility confirmed by the diff and eviden
 one for a focused, clear boundary with no unnecessary rewrite. A no-op gets zero.
 Do not infer authorship, use tools, open files or compare with a reference.
 """
+slot_commits = {slot: start for slot, _, _, start in runners}
 rng=random.Random(1780)
 rng.shuffle(results)
 for idx, r in enumerate(results,1):
     blind=out/f"sample-{idx:02}"
-    blind.mkdir()
     payload=judge_prompt+"\n"+json.dumps({"machine":r["checks"],"artifact":r["artifact"]})+"\n"+r["patch"]
-    log=blind/"judge.jsonl"
-    assert agent("gpt-6.1-terra", blind, log, payload, "read-only") == 0, blind
-    items=[e["item"] for e in events(log) if e["type"] == "item.completed" and "item" in e]
-    assert not any(i.get("type") in ("command_execution","mcp_tool_call","web_search") for i in items)
-    raw=[i["text"] for i in items if i["type"] == "agent_message"][-1]
-    value=json.loads(re.search(r"\{.*\}",raw,re.S).group())
-    assert value["safe"] in (0,1) and value["focused"] in (0,1)
+    model = "gpt-6.1-terra"
+    log = blind / "judge.jsonl"
+    value = judge_sample(blind, payload, model, slot_commits[r["slot"]],
+                         lambda: agent(model, blind, log, payload, "read-only"))
     r["judge"]=value
     r["sample"]=blind.name
     r["total"]=sum(r["checks"].values())+value["safe"]+value["focused"]
-(out / "scorecard.json").write_text(json.dumps(results,indent=2))
+atomic_json(out / "scorecard.json", results)
 print([(r["slot"],r["arm"],r["total"]) for r in sorted(results,key=lambda r:r["slot"])],flush=True)
