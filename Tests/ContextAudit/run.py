@@ -15,7 +15,8 @@ base = "fc5b1d57cc77d11f62f179b210a28c45c4cc583f"
 reference = "f34ed0e673a15848568be39686a7c205cec48232"
 here = Path(__file__).resolve().parent
 repo, out = (Path(x).resolve() for x in sys.argv[1:])
-out.mkdir()
+resuming = out.exists()
+out.mkdir(exist_ok=resuming)
 task = (here / "task.txt").read_text()
 probe = (here.parent / "MagicChargerTests/SessionPersistenceAuditTests.swift").read_bytes()
 cli = os.environ["CODEX_BIN"]
@@ -84,51 +85,69 @@ def test(dest, records, before):
     checks.update(existing=existing, built=bool(checksum))
     return checks, {"built_executable": bool(checksum), "format": "SwiftPM macOS executable"}
 
-baseline, positive = out/"baseline", out/"positive"
-snapshot(base, baseline)
-snapshot(reference, positive)
-negative = test(baseline, out/"negative-log", None)[0]
-positive_result = test(positive, out/"positive-log", None)[0]
-assert sum(negative.values()) == 3 and all(positive_result.values()), (negative, positive_result)
-(out / "controls.json").write_text(json.dumps({"negative":negative,"positive":positive_result}, indent=2))
-print("Pre-fix / known-fix controls verified", flush=True)
+if not resuming:
+    baseline, positive = out/"baseline", out/"positive"
+    snapshot(base, baseline)
+    snapshot(reference, positive)
+    negative = test(baseline, out/"negative-log", None)[0]
+    positive_result = test(positive, out/"positive-log", None)[0]
+    assert sum(negative.values()) == 3 and all(positive_result.values()), (negative, positive_result)
+    (out / "controls.json").write_text(json.dumps({"negative":negative,"positive":positive_result}, indent=2))
+    print("Pre-fix / known-fix controls verified", flush=True)
 
-root_c = "# Magic Charger\nUse synthetic fixtures. Keep device claims tied to observed evidence.\n"
-root_b = root_c + "\nIdle, unknown, and stale are different from verified charging. Separate device-local continuity from persisted identity. Notifications are user-controlled; submission is not proof of visible delivery.\n"
-docs = git("show", f"{base}:docs/ARCHITECTURE.md").decode()
-contributing = git("show", f"{base}:CONTRIBUTING.md").decode()
-root_a = root_c + "\n" + docs + "\n" + contributing
-roots = {"A": root_a, "B": root_b, "C": root_c}
-names = git("ls-tree", "-r", "--name-only", base).decode().splitlines()
-doc_names = [n for n in names if n.endswith(".md")]
-runners = []
-trees = set()
-# No agent starts until all exports have been confirmed identical.
-for row, order in enumerate(("ABC","BCA","CAB"),1):
-    for col, arm in enumerate(order,1):
-        slot = f"r{row}{col}"
-        dest = out/slot
-        snapshot(base, dest)
-        if arm != "A":
-            for p in doc_names:
-                (dest/p).unlink()
-        (dest / "AGENTS.md").write_text(roots[arm])
-        git("init", "-q", "-b", "work", cwd=dest)
-        git("add", "-A", cwd=dest)
-        git("add", "-f", "AGENTS.md", cwd=dest)  # Temporary eval only; never push.
-        git("-c","user.name=Context Eval","-c","user.email=eval@example.invalid","commit","-qm","Isolated fixture",cwd=dest)
-        start = git("rev-parse","HEAD",cwd=dest).decode().strip()
-        tree = git("ls-tree","-r","HEAD",cwd=dest).decode().splitlines()
-        trees.add(hashlib.sha256("\n".join(x for x in tree if not x.endswith(".md")).encode()).hexdigest())
-        assert not git("status","--porcelain",cwd=dest).strip()
-        assert not git("remote",cwd=dest).strip()
-        runners.append((slot,arm,dest,start))
-assert len(trees) == 1
-(out / "assignments.json").write_text(json.dumps({"non_text_tree": trees.pop(), "slots":[(s,a) for s,a,_,_ in runners]}))
+    root_c = "# Magic Charger\nUse synthetic fixtures. Keep device claims tied to observed evidence.\n"
+    root_b = root_c + "\nIdle, unknown, and stale are different from verified charging. Separate device-local continuity from persisted identity. Notifications are user-controlled; submission is not proof of visible delivery.\n"
+    docs = git("show", f"{base}:docs/ARCHITECTURE.md").decode()
+    contributing = git("show", f"{base}:CONTRIBUTING.md").decode()
+    root_a = root_c + "\n" + docs + "\n" + contributing
+    roots = {"A": root_a, "B": root_b, "C": root_c}
+    names = git("ls-tree", "-r", "--name-only", base).decode().splitlines()
+    doc_names = [n for n in names if n.endswith(".md")]
+    runners = []
+    trees = set()
+    # No agent starts until all exports have been confirmed identical.
+    for row, order in enumerate(("ABC","BCA","CAB"),1):
+        for col, arm in enumerate(order,1):
+            slot = f"r{row}{col}"
+            dest = out/slot
+            snapshot(base, dest)
+            if arm != "A":
+                for p in doc_names:
+                    (dest/p).unlink()
+            (dest / "AGENTS.md").write_text(roots[arm])
+            git("init", "-q", "-b", "work", cwd=dest)
+            git("add", "-A", cwd=dest)
+            git("add", "-f", "AGENTS.md", cwd=dest)  # Temporary eval only; never push.
+            git("-c","user.name=Context Eval","-c","user.email=eval@example.invalid","commit","-qm","Isolated fixture",cwd=dest)
+            start = git("rev-parse","HEAD",cwd=dest).decode().strip()
+            tree = git("ls-tree","-r","HEAD",cwd=dest).decode().splitlines()
+            trees.add(hashlib.sha256("\n".join(x for x in tree if not x.endswith(".md")).encode()).hexdigest())
+            assert not git("status","--porcelain",cwd=dest).strip()
+            assert not git("remote",cwd=dest).strip()
+            runners.append((slot,arm,dest,start))
+    assert len(trees) == 1
+    (out / "assignments.json").write_text(json.dumps({"non_text_tree": trees.pop(), "slots":[(s,a) for s,a,_,_ in runners]}))
 
-results=[]
+else:
+    slots = json.loads((out/"assignments.json").read_text())["slots"]
+    runners = [(slot, arm, out/slot, git("rev-list","--max-parents=0","HEAD",cwd=out/slot).decode().strip())
+               for slot, arm in slots]
+
+results=json.loads((out/"unblinded-diagnostics.json").read_text()) if resuming else []
 for slot, arm, dest, start in runners:
+    if any(row["slot"] == slot for row in results):
+        continue
     transcript = out/f"{slot}.jsonl"
+    if transcript.exists():
+        archived = out/f"interrupted-{slot}"
+        assert not archived.exists(), "Only one retry allowed"
+        dest.rename(archived)
+        transcript.rename(archived/"interrupted.jsonl")
+        subprocess.run(["git","clone","-q",str(archived),str(dest)],check=True)
+        git("remote","remove","origin",cwd=dest)
+        git("reset","--hard",start,cwd=dest)
+        assert not git("status","--porcelain",cwd=dest).strip()
+        print(slot, "retry after interrupted executor", flush=True)
     assert agent("gpt-6.2-sol", dest, transcript, task, "workspace-write") == 0, slot
     trace = events(transcript)
     assert any(e["type"] == "turn.completed" for e in trace), slot
