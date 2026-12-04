@@ -12,6 +12,7 @@ import sys
 import tarfile
 
 from judgment import atomic_json, judge_sample
+from scoring import score_copy, solver_finished
 
 base = "fc5b1d57cc77d11f62f179b210a28c45c4cc583f"
 reference = "f34ed0e673a15848568be39686a7c205cec48232"
@@ -143,7 +144,7 @@ for slot, arm, dest, start in runners:
     if phase not in ("all", slot) or any(row["slot"] == slot for row in results):
         continue
     transcript = out/f"{slot}.jsonl"
-    if transcript.exists():
+    if transcript.exists() and not solver_finished(transcript):
         archived = out/f"interrupted-{slot}"
         assert not archived.exists(), "Only one retry allowed"
         dest.rename(archived)
@@ -153,22 +154,26 @@ for slot, arm, dest, start in runners:
         git("reset","--hard",start,cwd=dest)
         assert not git("status","--porcelain",cwd=dest).strip()
         print(slot, "retry after interrupted executor", flush=True)
-    assert agent("gpt-6.2-sol", dest, transcript, task, "workspace-write") == 0, slot
+    if not transcript.exists():
+        assert agent("gpt-6.2-sol", dest, transcript, task, "workspace-write") == 0, slot
+    assert solver_finished(transcript), slot
     trace = events(transcript)
-    assert any(e["type"] == "turn.completed" for e in trace), slot
     items=[e["item"] for e in trace if e["type"] == "item.completed" and "item" in e]
     assert not any(i.get("type") in ("mcp_tool_call","web_search","collab_tool_call") for i in items)
     commands=[i["command"] for i in items if i["type"] == "command_execution"]
     for c in commands:
         assert not re.search(r"/(?:tmp|private/tmp|Users)/|\.\./|\bgit (?:log|show|fetch|clone)\b|\b(?:curl |wget |ssh |printenv|auth\.json)", c), (slot, c)
     git("add","-N",".",cwd=dest)
-    patch=git("diff","--no-ext-diff",start,"--",cwd=dest).decode()
+    if (out / f"{slot}-log").exists() and not (out / f"{slot}-score").exists():
+        raise RuntimeError(f"{slot}: legacy scoring may have changed solver files; start a fresh cohort")
+    source_patch = git("diff", "--no-ext-diff", "--binary", start, "--", cwd=dest)
+    patch = source_patch.decode()
     patch=re.sub(r"(?m)^index [0-9a-f]+\.\.[0-9a-f]+.*\n","",patch).replace(str(out),"<workspace>")
     assert not re.search(r"\b[0-9a-f]{40}\b",patch), slot
-    machine, artifact = test(dest, out/(slot+"-log"), start)
     assert git("diff",start,"--","AGENTS.md",cwd=dest) == b"", slot
+    machine, artifact = score_copy(out, slot, dest, start, source_patch, test)
     results.append({"slot":slot,"arm":arm,"patch":patch,"checks":machine,"artifact":artifact,"commands":commands})
-    (out/"unblinded-diagnostics.json").write_text(json.dumps(results,indent=2))
+    atomic_json(out / "unblinded-diagnostics.json", results)
     print(slot, "solver and probes complete", flush=True)
 
 if phase not in ("judge","all"):

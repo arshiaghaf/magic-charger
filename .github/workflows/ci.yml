@@ -23,6 +23,8 @@ jobs:
         run: swift --version
       - name: Deterministic tests
         run: swift test
+      - name: Context audit recovery tests
+        run: python3 -B -m unittest discover -s Tests/ContextAudit
       - name: Build local app
         run: sh build-app.sh
       - name: Verify bundle
