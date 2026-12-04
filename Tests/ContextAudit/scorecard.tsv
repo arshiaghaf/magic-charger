@@ -1,0 +1,10 @@
+slot	arm	sample	registry_save	malformed_save	purge_on_load	expiry	existing	built	safety	focus	total	compatible_fixture_suite
+r11	A	sample-08	1	1	1	1	0	1	0	1	6	1
+r12	B	sample-03	1	1	1	1	0	1	0	1	6	1
+r13	C	sample-07	1	1	1	1	0	1	0	1	6	1
+r21	B	sample-05	1	1	1	1	0	1	0	1	6	1
+r22	C	sample-04	1	1	1	1	0	1	0	1	6	1
+r23	A	sample-06	1	1	1	1	0	1	0	1	6	1
+r31	C	sample-01	1	1	1	1	0	1	0	1	6	1
+r32	A	sample-02	1	1	1	1	0	1	0	1	6	1
+r33	B	sample-09	1	1	1	1	0	1	0	1	6	1
