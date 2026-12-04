@@ -16,6 +16,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Keep private agent context out of tracked sources
+        run: |
+          test -z "$(git ls-files -- ':(top,icase)AGENTS.md' ':(top,icase)agent-docs/**')"
       - name: Toolchain
         run: swift --version
       - name: Deterministic tests
