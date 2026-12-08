@@ -17,7 +17,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     var lifecycle = AlertLifecycle()
     var engine: Thresholds { get { lifecycle.thresholds } set { lifecycle.thresholds = newValue } }
     var starts: ChargingStarts { lifecycle.starts }
-    var latestReadings: [String: Reading] { lifecycle.latest }
     var lastPersistedAt = Date.distantPast
     var lastSessionSignature = ""
     var observations: [NSObjectProtocol] = []
