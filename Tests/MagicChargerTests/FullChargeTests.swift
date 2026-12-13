@@ -10,6 +10,7 @@ final class FullChargeTests: XCTestCase {
         var t = Thresholds(); _ = t.consume(r(77), now: now)
         XCTAssertEqual(t.consume(r(100, state: .unknown, evidence: true), now: now), [100])
         XCTAssertEqual(t.sessions["simulation"]?.sent, Set([78,80,100]))
+        XCTAssertEqual(t.sessions["simulation"]?.lastAlert, [78: now, 80: now, 100: now])
         var restart = Thresholds()
         restart.sessions = try JSONDecoder().decode([String: Session].self, from: JSONEncoder().encode(t.sessions))
         XCTAssertEqual(restart.consume(r(100, state: .unknown, evidence: true), now: now), [])
