@@ -63,9 +63,7 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
         let quitButton = NSButton(title: "Quit Magic Charger", target: target, action: quit); quitButton.keyEquivalent = "q"; quitButton.keyEquivalentModifierMask = .command
         let about = NSButton(title: "About", target: self, action: #selector(showAbout)); about.bezelStyle = .inline
         let footer = NSStackView(views: [details, about, quitButton]); footer.orientation = .vertical; footer.alignment = .leading; footer.spacing = 10
-        for view in [heading, devices.view, menuOptions, notifications.view, general.view, footer] { stack.addArrangedSubview(view); view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
-        stack.insertArrangedSubview(help.view, at: stack.arrangedSubviews.count - 1)
-        help.view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        for view in [heading, devices.view, menuOptions, notifications.view, general.view, help.view, footer] { stack.addArrangedSubview(view); view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
         scrollView.hasVerticalScroller = true; scrollView.autohidesScrollers = true; scrollView.drawsBackground = false
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         documentView.frame = NSRect(x: 0, y: 0, width: 500, height: 430)
@@ -88,8 +86,9 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
 
     func update(readings: [Reading], diagnostic: String, deviceSettings: DeviceSettings? = nil, collectionMessage: String? = nil) {
         self.diagnostic = diagnostic
-        devices.update(readings, settings: deviceSettings, collectionMessage: collectionMessage)
-        resizeForContent()
+        if devices.update(readings, settings: deviceSettings, collectionMessage: collectionMessage) {
+            resizeForContent()
+        }
     }
 
     func updateLogin(status: SMAppService.Status, feedback: String = "") {
@@ -165,8 +164,10 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
     @objc private func changePreferences(_ sender: NSButton) {
         let preferences = MenuBarPreferences(deviceGlyph: glyphToggle.state == .on, percentage: percentToggle.state == .on, statusEmoji: emojiToggle.state == .on)
         guard preferences.isValid else { sender.state = .on; preferenceHint.isHidden = false; resizeForContent(); return }
-        preferenceHint.isHidden = true
-        resizeForContent()
+        if !preferenceHint.isHidden {
+            preferenceHint.isHidden = true
+            resizeForContent()
+        }
         onPreferencesChange(preferences)
     }
 

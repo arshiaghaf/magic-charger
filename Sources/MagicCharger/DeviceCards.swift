@@ -30,42 +30,52 @@ final class DeviceCards {
         empty.widthAnchor.constraint(equalTo: view.widthAnchor).isActive = true
     }
 
-    func update(_ readings: [Reading], settings: DeviceSettings? = nil, collectionMessage: String? = nil) {
+    /// Returns whether the window needs a new fitting size and keyboard loop.
+    @discardableResult
+    func update(_ readings: [Reading], settings: DeviceSettings? = nil, collectionMessage: String? = nil) -> Bool {
+        var needsLayout = !hasUpdated || collectionMessage != lastCollectionMessage
         let active = hasUpdated && isActive(view)
         let shouldAnnounce = active && collectionMessage == nil && lastCollectionMessage == nil
         defer { hasUpdated = true; lastCollectionMessage = collectionMessage }
-        let notice = collectionMessage ?? ""
-        if collectionNotice.stringValue != notice { collectionNotice.stringValue = notice }
-        collectionNotice.isHidden = collectionMessage == nil
+        if collectionMessage != lastCollectionMessage {
+            collectionNotice.stringValue = collectionMessage ?? ""
+            collectionNotice.isHidden = collectionMessage == nil
+        }
         let readings = reconciled(settings?.labeled(readings) ?? readings)
         let byID = Dictionary(uniqueKeysWithValues: readings.map { ($0.id, $0) })
         var changes: [String] = []
         for id in orderedIDs where byID[id] == nil {
             guard let card = cards.removeValue(forKey: id) else { continue }
+            needsLayout = true
             changes.append("\(card.name.stringValue) no longer detected.")
             view.removeArrangedSubview(card.view); card.view.removeFromSuperview()
         }
         orderedIDs.removeAll { byID[$0] == nil }
+        let existingIDs = orderedIDs
         // Existing cards keep their reading order, even if a label changes.
         let additions = readings.filter { cards[$0.id] == nil }.sorted {
             $0.name == $1.name ? $0.id < $1.id : $0.name < $1.name
         }
         for reading in additions {
-            let card = DeviceCard(reading, muted: settings.map { $0.isMuted(reading.id) }, onMuteChange: onMuteChange)
+            needsLayout = true
+            let card = DeviceCard(reading, muted: settings?.isMuted(reading.id), onMuteChange: onMuteChange)
             cards[reading.id] = card; orderedIDs.append(reading.id)
             view.addArrangedSubview(card.view)
             card.view.widthAnchor.constraint(equalTo: view.widthAnchor).isActive = true
             changes.append("\(reading.name) detected. \(card.state.stringValue).")
         }
-        for id in orderedIDs {
+        for id in existingIDs {
             guard let reading = byID[id], let card = cards[id] else { continue }
-            if let change = card.update(reading, muted: settings.map { $0.isMuted(id) }) { changes.append(change) }
+            let oldState = card.state.stringValue
+            if card.update(reading, muted: settings?.isMuted(id)) { needsLayout = true }
+            if oldState != card.state.stringValue { changes.append("\(reading.name): \(card.state.stringValue).") }
         }
-        empty.isHidden = !orderedIDs.isEmpty || collectionMessage != nil
+        if needsLayout { empty.isHidden = !orderedIDs.isEmpty || collectionMessage != nil }
         // Do not announce percentages, startup baselines or background polling.
         if active, collectionMessage != lastCollectionMessage {
             announce(collectionMessage ?? "Accessory information is available again.")
         } else if shouldAnnounce, !changes.isEmpty { announce(changes.joined(separator: " ")) }
+        return needsLayout
     }
 }
 
@@ -81,7 +91,6 @@ private final class DeviceCard: NSObject {
     private let id: String
     private let onMuteChange: (String, Bool) -> Void
     private var lastSymbol: String?
-    private var lastState: String?
 
     init(_ reading: Reading, muted: Bool?, onMuteChange: @escaping (String, Bool) -> Void) {
         id = reading.id; self.onMuteChange = onMuteChange
@@ -121,7 +130,8 @@ private final class DeviceCard: NSObject {
 
     @objc private func changeMute() { onMuteChange(id, mute.state == .on) }
 
-    @discardableResult func update(_ reading: Reading, muted: Bool?) -> String? {
+    @discardableResult func update(_ reading: Reading, muted: Bool?) -> Bool {
+        var needsLayout = mute.isHidden != (muted == nil)
         if muted != nil, mute.superview == nil {
             content.addArrangedSubview(mute); content.addArrangedSubview(muteHint)
             muteHint.widthAnchor.constraint(equalTo: content.widthAnchor).isActive = true
@@ -138,7 +148,7 @@ private final class DeviceCard: NSObject {
                 : "Silence this accessory's automatic alerts for its current connection. This choice may reset after reconnecting or quitting. Monitoring continues."
             if mute.accessibilityHelp() != help { mute.setAccessibilityHelp(help) }
         }
-        if name.stringValue != reading.name { name.stringValue = reading.name }
+        if name.stringValue != reading.name { name.stringValue = reading.name; needsLayout = true }
         if lastSymbol != reading.symbol {
             image.image = NSImage(systemSymbolName: reading.symbol, accessibilityDescription: nil)?
                 .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 26, weight: .regular))
@@ -150,12 +160,11 @@ private final class DeviceCard: NSObject {
         case .idle: status = "Not charging"
         case .unknown: status = reading.fullChargeEvidence ? "100% reported · charging state unknown" : "Charging state unknown"
         }
-        let changedState = lastState != nil && lastState != status
-        if state.stringValue != status { state.stringValue = status }; lastState = status
+        if state.stringValue != status { state.stringValue = status; needsLayout = true }
         let percentage = reading.percent.map { "\($0)%" } ?? "—"
-        if percent.stringValue != percentage { percent.stringValue = percentage }
+        if percent.stringValue != percentage { percent.stringValue = percentage; needsLayout = true }
         let description = reading.percent.map { "\($0) percent" } ?? "Battery level unknown"
         if percent.accessibilityLabel() != description { percent.setAccessibilityLabel(description) }
-        return changedState ? "\(reading.name): \(status)." : nil
+        return needsLayout
     }
 }

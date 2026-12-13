@@ -21,7 +21,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     var lastSessionSignature = ""
     var observations: [NSObjectProtocol] = []
     var identityKey = Data()
-    var collectionMessage: String?
     var pollInterval: TimeInterval = 30
     let telemetryQueue = DispatchQueue(label: "local.magiccharger.telemetry", qos: .utility)
     let center = UNUserNotificationCenter.current()
@@ -68,8 +67,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     func render(_ outcome: CollectionOutcome) {
         deviceSettings.register(outcome.readings)
         let readings = deviceSettings.labeled(outcome.readings)
-        collectionMessage = outcome.message
-        window.subtitle = outcome.message ?? ""
+        let subtitle = outcome.message ?? ""
+        if window.subtitle != subtitle { window.subtitle = subtitle }
         let selected = lifecycle.observe(readings, now: Date(), preferences: alertPreferences,
             allowsDevice: { !self.deviceSettings.isMuted($0) })
         for alert in selected {
@@ -80,7 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         schedulePolling(activeIDs.isEmpty ? 30 : 10)
         var diagnostic = readings.isEmpty ? (outcome.message ?? "No supported accessories detected.\nMonitoring every 30 seconds.") : readings.map { "\($0.name): \($0.percent.map { "\($0)%" } ?? "unknown") — \($0.state.rawValue)\n\($0.evidence)" }.joined(separator: "\n\n")
         diagnostic += "\n\nMenu-bar items: \(activeIDs.count); polling: \(Int(pollInterval)) seconds.\n" + starts.lastDecisions.joined(separator: "\n")
-        controls.update(readings: readings, diagnostic: diagnostic, deviceSettings: deviceSettings, collectionMessage: collectionMessage)
+        controls.update(readings: readings, diagnostic: diagnostic, deviceSettings: deviceSettings, collectionMessage: outcome.message)
         for r in readings {
             menuBar.present(r, preferences: displayPreferences, target: self)
         }
