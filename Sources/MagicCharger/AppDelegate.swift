@@ -75,18 +75,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             if alert.kind == .started { notifyStarted(alert.reading) }
             else { notify(alert.reading, threshold: alert.kind == .soon ? 78 : (alert.kind == .target ? 80 : 100)) }
         }
-        let activeIDs = menuBar.retainChargingItems(for: readings)
-        schedulePolling(activeIDs.isEmpty ? 30 : 10)
+        let activeCount = menuBar.update(readings, preferences: displayPreferences, target: self)
+        schedulePolling(activeCount == 0 ? 30 : 10)
         var diagnostic = readings.isEmpty ? (outcome.message ?? "No supported accessories detected.\nMonitoring every 30 seconds.") : readings.map { "\($0.name): \($0.percent.map { "\($0)%" } ?? "unknown") — \($0.state.rawValue)\n\($0.evidence)" }.joined(separator: "\n\n")
-        diagnostic += "\n\nMenu-bar items: \(activeIDs.count); polling: \(Int(pollInterval)) seconds.\n" + starts.lastDecisions.joined(separator: "\n")
+        diagnostic += "\n\nMenu-bar items: \(activeCount); polling: \(Int(pollInterval)) seconds.\n" + starts.lastDecisions.joined(separator: "\n")
         controls.update(readings: readings, diagnostic: diagnostic, deviceSettings: deviceSettings, collectionMessage: outcome.message)
-        for r in readings {
-            menuBar.present(r, preferences: displayPreferences, target: self)
-        }
         let signature = engine.sessions.sorted { $0.key < $1.key }.map {
             "\($0.key):\($0.value.sent.sorted()):\($0.value.lastPercent ?? -1):\($0.value.ended)"
         }.joined(separator: ";")
-        if signature != lastSessionSignature || (!activeIDs.isEmpty && Date().timeIntervalSince(lastPersistedAt) >= 60) {
+        if signature != lastSessionSignature || (activeCount > 0 && Date().timeIntervalSince(lastPersistedAt) >= 60) {
             persistSessions(); lastSessionSignature = signature
         }
     }
@@ -110,9 +107,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     func applicationWillTerminate(_ notification: Notification) { persistSessions() }
     func makeWindow() {
         controls = ControlsWindow(target: self, enable: #selector(permissions), test: #selector(testNotification), updates: #selector(viewReleases), loginSettings: #selector(openLoginItemsSettings), quit: #selector(quit), preferences: displayPreferences, alerts: alertPreferences, onChange: { [weak self] preferences in
-            self?.displayPreferences = preferences
+            guard let self else { return }
+            self.displayPreferences = preferences
             preferences.save(.standard)
-            self?.refresh()
+            // A display change is not another charging observation. MenuBarContent
+            // rechecks freshness; sleep and failed collections clear latest.
+            let readings = self.lifecycle.latest.values.sorted { $0.id < $1.id }
+            self.menuBar.update(readings, preferences: preferences, target: self)
+            if readings.isEmpty || readings.contains(where: { !$0.fresh(at: Date()) }) { self.refresh() }
         }, onAlertsChange: { [weak self] preferences in
             self?.updateAlertPreferences(preferences)
         }, onLoginChange: { [weak self] enabled in self?.changeLaunchAtLogin(enabled) },

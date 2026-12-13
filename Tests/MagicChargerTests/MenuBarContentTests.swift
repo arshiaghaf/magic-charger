@@ -35,6 +35,29 @@ final class MenuBarContentTests: XCTestCase {
         XCTAssertNil(MenuBarContent(reading(percent: 100, sampled: Date().addingTimeInterval(-91), full: true), preferences: .init()))
     }
 
+    func testDisplayChangesReuseOnlyFreshCurrentLifecycleReadings() {
+        var lifecycle = AlertLifecycle()
+        func title(_ preferences: MenuBarPreferences) -> String? {
+            lifecycle.latest.values.compactMap { MenuBarContent($0, preferences: preferences)?.title }.first
+        }
+        func observe(_ readings: [Reading]) {
+            _ = lifecycle.observe(readings, now: Date(), preferences: NotificationPreferences())
+        }
+        observe([reading()])
+        XCTAssertEqual(title(.init()), "79% ⚡️")
+        XCTAssertEqual(title(.init(percentage: false)), "⚡️")
+        lifecycle.suspend()
+        lifecycle.resume()
+        XCTAssertNil(title(.init()))
+        observe([reading(sampled: Date().addingTimeInterval(-91))])
+        XCTAssertNil(title(.init()))
+        observe([reading(), reading(state: .idle)])
+        XCTAssertNil(title(.init()))
+        observe([reading()])
+        observe(CollectionOutcome.failure(.registryUnavailable).readings)
+        XCTAssertNil(title(.init()))
+    }
+
     func testIndependentDisplayChoicesPreserveTextOrderAndSpacing() throws {
         for bits in 1...7 {
             let preferences = MenuBarPreferences(deviceGlyph: bits & 1 != 0, percentage: bits & 2 != 0, statusEmoji: bits & 4 != 0)
