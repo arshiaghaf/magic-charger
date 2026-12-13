@@ -79,7 +79,7 @@ struct Thresholds {
             enabled.contains($0) && AlertEvidence.allows(r, kind: .milestone($0), now: now) &&
             now.timeIntervalSince(s.lastAlert[$0] ?? .distantPast) >= 300
         }
-        if let highest = eligible.max() { for threshold in eligible { s.lastAlert[threshold] = now }; s.lastAlert[highest] = now }
+        for threshold in eligible { s.lastAlert[threshold] = now }
         s.lastSeen = r.sampled; s.lastPercent = percent; sessions[r.id] = s
         return eligible.max().map { [$0] } ?? []
     }

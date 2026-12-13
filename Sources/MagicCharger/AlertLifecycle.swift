@@ -77,16 +77,16 @@ final class AlertDelivery {
     init(authorize: @escaping Authorization, schedule: @escaping (@escaping () -> Void) -> Void) {
         self.authorize = authorize; self.schedule = schedule
     }
-    func submit(isValid: @escaping () -> Bool, send: @escaping Submission, feedback: @escaping (String) -> Void) {
+    func submit(isValid: @escaping () -> Bool, send: @escaping Submission, feedback: @escaping (NotificationFeedback) -> Void) {
         guard isValid() else { return }
         authorize { allowed in
             self.schedule {
-                guard isValid() else { feedback("Automatic alert canceled: charging evidence or notification choice changed."); return }
-                guard allowed else { feedback("Automatic alert not submitted: notification permission unavailable."); return }
+                guard isValid() else { feedback(.automaticCanceled); return }
+                guard allowed else { feedback(.automaticBlocked); return }
                 send { success in
                     self.schedule {
                         guard isValid() else { return }
-                        feedback(success ? "Automatic notification submitted to macOS." : "Automatic notification submission failed; check notification settings.")
+                        feedback(success ? .automaticSubmitted : .automaticFailed)
                     }
                 }
             }

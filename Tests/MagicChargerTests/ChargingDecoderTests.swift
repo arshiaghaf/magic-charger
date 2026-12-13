@@ -55,6 +55,9 @@ final class ChargingDecoderTests: XCTestCase {
         XCTAssertEqual(reconciled([r(.charging), r(.idle)]).first?.state, .unknown)
         XCTAssertEqual(reconciled([r(.charging), r(.charging, percent: 66)]).first?.state, .unknown)
         XCTAssertEqual(reconciled([r(.charging), r(.charging)]).count, 1)
-        XCTAssertEqual(reconciled([r(.charging), r(.idle, id: "b")]).count, 2)
+        let ordered = [r(.charging), r(.idle, id: "b")]
+        XCTAssertEqual(reconciled(ordered).map(\.id), ["a", "b"])
+        XCTAssertEqual(reconciled(ordered.reversed()).map(\.id), ["a", "b"])
+        XCTAssertEqual(reconciled(ordered + [r(.idle)]).map(\.state), [.unknown, .idle])
     }
 }

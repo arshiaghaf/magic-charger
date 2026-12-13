@@ -10,34 +10,41 @@ final class MenuBarPresenter {
         itemImageSignatures.removeAll()
     }
 
-    func retainChargingItems(for readings: [Reading]) -> Set<String> {
+    @discardableResult
+    func update(_ readings: [Reading], preferences: MenuBarPreferences, target: AppDelegate) -> Int {
         // Reuse items so an open menu is not destroyed on each telemetry update.
-        let activeIDs = Set(readings.filter { $0.active }.map { $0.id })
+        var activeIDs = Set<String>()
+        for reading in readings {
+            guard let content = MenuBarContent(reading, preferences: preferences) else { continue }
+            activeIDs.insert(reading.id)
+            present(reading, content: content, showGlyph: preferences.deviceGlyph, target: target)
+        }
         for id in Array(items.keys) where !activeIDs.contains(id) {
             NSStatusBar.system.removeStatusItem(items.removeValue(forKey: id)!)
             itemImageSignatures.removeValue(forKey: id)
         }
-        return activeIDs
+        return activeIDs.count
     }
 
-    func present(_ r: Reading, preferences: MenuBarPreferences, target: AppDelegate) {
-        guard let content = MenuBarContent(r, preferences: preferences) else { return }
+    private func present(_ r: Reading, content: MenuBarContent, showGlyph: Bool, target: AppDelegate) {
+        let title = "\(r.name) — \(content.status)"
         let item: NSStatusItem
-        if let existing = items[r.id] { item = existing }
-        else {
+        if let existing = items[r.id] {
+            item = existing
+            if let heading = item.menu?.items.first, heading.title != title { heading.title = title }
+        } else {
             item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
             items[r.id] = item
-            let menu = NSMenu(); menu.addItem(withTitle: "\(r.name) — \(content.status)", action: nil, keyEquivalent: "")
+            let menu = NSMenu(); menu.addItem(withTitle: title, action: nil, keyEquivalent: "")
             menu.addItem(withTitle: "Settings…", action: #selector(AppDelegate.showSettings), keyEquivalent: ",").target = target
             menu.addItem(withTitle: "Quit Magic Charger", action: #selector(AppDelegate.quit), keyEquivalent: "q").target = target
             item.menu = menu
         }
-        item.menu?.items.first?.title = "\(r.name) — \(content.status)"
         if item.button?.title != content.title { item.button?.title = content.title }
-        item.button?.imagePosition = .imageLeft
-        let imageSignature = "\(r.symbol):\(preferences.deviceGlyph)"
+        if item.button?.imagePosition != .imageLeft { item.button?.imagePosition = .imageLeft }
+        let imageSignature = "\(r.symbol):\(showGlyph)"
         if itemImageSignatures[r.id] != imageSignature {
-            item.button?.image = preferences.deviceGlyph ? MenuBarIcon.image(symbol: r.symbol) : nil
+            item.button?.image = showGlyph ? MenuBarIcon.image(symbol: r.symbol) : nil
             itemImageSignatures[r.id] = imageSignature
         }
         let description = content.accessibilityLabel

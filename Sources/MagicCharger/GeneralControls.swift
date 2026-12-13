@@ -27,7 +27,6 @@ final class GeneralControls: NSObject {
         self.onLoginChange = onLoginChange
         loginSettingsButton = NSButton(title: "Open Login Items…", target: target, action: loginSettings)
         let generalTitle = NSTextField(labelWithString: "General"); generalTitle.font = .systemFont(ofSize: 13, weight: .semibold)
-        loginToggle.allowsMixedState = true
         loginToggle.setAccessibilityHelp("Start Magic Charger automatically when you sign in. Off until you enable it.")
         loginHint.font = .systemFont(ofSize: 11); loginHint.textColor = .secondaryLabelColor
         loginSettingsButton.bezelStyle = .inline; loginSettingsButton.isHidden = true
@@ -48,6 +47,7 @@ final class GeneralControls: NSObject {
 
     func updateLogin(status: SMAppService.Status, feedback: String = "") {
         let viewState = LoginItemViewState(status)
+        loginToggle.allowsMixedState = viewState.needsApproval
         loginToggle.state = viewState.toggle
         loginToggle.isEnabled = viewState.canToggle
         loginSettingsButton.isHidden = !viewState.needsApproval

@@ -10,6 +10,24 @@ final class DeviceCardsTests: XCTestCase {
     private func descendants(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(descendants) }
     private func boxes(_ cards: DeviceCards) -> [NSBox] { cards.view.arrangedSubviews.compactMap { $0 as? NSBox } }
 
+    func testOnlyVisibleChangesNeedWindowLayout() {
+        let cards = DeviceCards(announce: { _ in })
+        XCTAssertTrue(cards.update([]))
+        XCTAssertFalse(cards.update([]))
+        XCTAssertTrue(cards.update([reading("a"), reading("b")]))
+        XCTAssertFalse(cards.update([reading("b"), reading("a")]), "New timestamps and input order do not affect layout")
+        XCTAssertTrue(cards.update([reading("a", percent: 100), reading("b")]))
+        XCTAssertTrue(cards.update([reading("a", percent: 100, state: .unknown), reading("b")]))
+        XCTAssertTrue(cards.update([reading("b")]))
+        XCTAssertTrue(cards.update([reading("b", name: "New label")]))
+        XCTAssertTrue(cards.update([reading("b")], settings: DeviceSettings()))
+        XCTAssertFalse(cards.update([reading("b")], settings: DeviceSettings()))
+        XCTAssertTrue(cards.update([reading("b")]))
+        XCTAssertTrue(cards.update([], collectionMessage: "Unavailable"))
+        XCTAssertFalse(cards.update([], collectionMessage: "Unavailable"))
+        XCTAssertTrue(cards.update([]))
+    }
+
     func testPercentageAndStateUpdatesPreserveCardAndAccessibleElementsByIdentity() throws {
         let cards = DeviceCards(announce: { _ in })
         cards.update([reading("SIMULATED-A")])

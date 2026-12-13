@@ -48,14 +48,14 @@ final class AlertIntegrationTests: XCTestCase {
         let selected = try XCTUnwrap(alerts.first)
         XCTAssertEqual(selected.kind, .target)
         let ticket = lifecycle.ticket(for: selected.reading, kind: selected.kind)
-        var tasks: [() -> Void] = [], sent = 0, messages: [String] = []
+        var tasks: [() -> Void] = [], sent = 0, messages: [NotificationFeedback] = []
         let delivery = AlertDelivery(authorize: { $0(true) }, schedule: { tasks.append($0) })
         delivery.submit(isValid: { lifecycle.validates(ticket, now: self.now) }, send: { completion in sent += 1; completion(true) }, feedback: { messages.append($0) })
         XCTAssertEqual(sent, 0)
         tasks.removeFirst()()
         XCTAssertEqual(sent, 1)
         tasks.removeFirst()()
-        XCTAssertEqual(messages, ["Automatic notification submitted to macOS."])
+        XCTAssertEqual(messages, [.automaticSubmitted])
         XCTAssertTrue(lifecycle.observe([r(82)], now: now, preferences: preferences).isEmpty)
         // A conflicting duplicate transport cannot keep a selected request alive.
         _ = lifecycle.observe([r(82), r(82, state: .idle)], now: now, preferences: preferences)
@@ -67,11 +67,11 @@ final class AlertIntegrationTests: XCTestCase {
             _ = lifecycle.observe([r(77)], now: now, preferences: NotificationPreferences())
             let alert = try XCTUnwrap(lifecycle.observe([r(81)], now: now, preferences: NotificationPreferences()).first)
             let ticket = lifecycle.ticket(for: alert.reading, kind: alert.kind)
-            var sent = 0, messages: [String] = []
+            var sent = 0, messages: [NotificationFeedback] = []
             let delivery = AlertDelivery(authorize: { $0(allowed) }, schedule: { $0() })
             delivery.submit(isValid: { lifecycle.validates(ticket, now: self.now) }, send: { done in sent += 1; done(false) }, feedback: { messages.append($0) })
             XCTAssertEqual(sent, allowed ? 1 : 0)
-            XCTAssertEqual(messages.count, 1)
+            XCTAssertEqual(messages, [allowed ? .automaticFailed : .automaticBlocked])
             XCTAssertTrue(lifecycle.observe([r(82)], now: now, preferences: NotificationPreferences()).isEmpty)
             var completion: ((Bool) -> Void)?
             delivery.submit(isValid: { lifecycle.validates(ticket, now: self.now) }, send: { completion = $0 }, feedback: { messages.append($0) })

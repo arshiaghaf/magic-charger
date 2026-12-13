@@ -39,7 +39,7 @@ final class NotificationReadinessTests: XCTestCase {
         let controls = NotificationControls(target: NSApplication.shared, enable: #selector(NSApplication.terminate(_:)),
             test: #selector(NSApplication.terminate(_:)), alerts: NotificationPreferences(), onAlertsChange: { _ in }, readSettings: { _ in })
         controls.apply(policy(.provisional, sound: .disabled))
-        controls.update(status: "Notifications enabled.", message: "Test submitted to macOS.")
+        controls.showFeedback(.testSubmitted)
         func descendants(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(descendants) }
         let all = descendants(controls.view)
         XCTAssertTrue(all.compactMap { $0 as? NSTextField }.contains { $0.stringValue.contains("Submission does not confirm a banner or sound") })
@@ -47,14 +47,39 @@ final class NotificationReadinessTests: XCTestCase {
         controls.apply(policy(.denied))
         XCTAssertEqual(all.compactMap { $0 as? NSButton }.first { $0.title == "Send Test" }?.isEnabled, false)
     }
+
+    @MainActor func testFeedbackShowsTheSpecificNextStepWithoutWaitingForTelemetry() throws {
+        let controls = NotificationControls(target: NSApplication.shared, enable: #selector(NSApplication.terminate(_:)),
+            test: #selector(NSApplication.terminate(_:)), alerts: NotificationPreferences(), onAlertsChange: { _ in })
+        let label = try XCTUnwrap(controls.view.arrangedSubviews.last as? NSTextField)
+        var layouts = 0
+        controls.onLayoutChange = { layouts += 1 }
+        controls.showFeedback(.testNeedsPermission)
+        XCTAssertFalse(label.isHidden)
+        XCTAssertTrue(label.stringValue.contains("Enable Notifications"))
+        controls.showFeedback(.permissionFailed)
+        XCTAssertTrue(label.stringValue.contains("permission request failed"))
+        controls.showFeedback(.permissionFailed)
+        XCTAssertEqual(layouts, 2)
+        controls.showFeedback(.automaticSubmitted)
+        XCTAssertTrue(label.isHidden)
+        XCTAssertEqual(controls.lastFeedback, .automaticSubmitted)
+        controls.showFeedback(.automaticFailed)
+        XCTAssertFalse(label.isHidden)
+        XCTAssertTrue(label.stringValue.contains("Automatic notification submission failed"))
+        controls.showFeedback(nil)
+        XCTAssertTrue(label.isHidden)
+    }
+
     @MainActor func testPolicyRefreshIsNotPolledAndOlderRepliesCannotOverwriteNewerPolicy() async {
         var replies: [(NotificationReadiness) -> Void] = []
         let controls = NotificationControls(target: NSApplication.shared, enable: #selector(NSApplication.terminate(_:)),
             test: #selector(NSApplication.terminate(_:)), alerts: NotificationPreferences(), onAlertsChange: { _ in },
             readSettings: { replies.append($0) })
-        controls.update(status: "Notifications enabled.", message: "")
-        controls.update(status: "Notifications enabled.", message: "")
-        XCTAssertEqual(replies.count, 1, "Repeated telemetry renders must not poll notification settings")
+        controls.refreshSettings()
+        controls.showFeedback(.permissionFailed)
+        controls.showFeedback(.testNeedsPermission)
+        XCTAssertEqual(replies.count, 1, "Feedback must not poll notification settings")
         controls.refreshSettings()
         XCTAssertEqual(replies.count, 2)
         let applied = expectation(description: "Newest policy applied")
@@ -65,6 +90,7 @@ final class NotificationReadinessTests: XCTestCase {
         func descendants(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(descendants) }
         let buttons = descendants(controls.view).compactMap { $0 as? NSButton }
         XCTAssertEqual(buttons.first { $0.title == "Send Test" }?.isEnabled, false)
+        XCTAssertTrue(controls.readiness?.diagnostic.contains("authorization=denied") == true)
     }
 
     @MainActor func testDefaultReaderUsesOnlyTheTargetsExplicitPolicySource() async {
@@ -81,7 +107,7 @@ final class NotificationReadinessTests: XCTestCase {
             test: #selector(NSApplication.terminate(_:)), alerts: NotificationPreferences(), onAlertsChange: { _ in })
         let applied = expectation(description: "Explicit policy source applied")
         controls.onLayoutChange = { applied.fulfill() }
-        controls.update(status: "permission changed", message: "")
+        controls.refreshSettings()
         XCTAssertEqual(target.reads, 1)
         await fulfillment(of: [applied], timeout: 1)
         func descendants(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(descendants) }

@@ -23,13 +23,16 @@ final class DeviceControlsIntegrationTests: XCTestCase {
     private func id(_ digit: String) -> String { "device:" + String(repeating: digit, count: 64) }
     private func descendants(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(descendants) }
     private func make(_ target: Target) -> ControlsWindow {
-        ControlsWindow(target: target, enable: #selector(NSApplication.terminate(_:)), test: #selector(NSApplication.terminate(_:)),
+        let controller = ControlsWindow(target: target, enable: #selector(NSApplication.terminate(_:)), test: #selector(NSApplication.terminate(_:)),
             updates: #selector(NSApplication.terminate(_:)), loginSettings: #selector(NSApplication.terminate(_:)), quit: #selector(NSApplication.terminate(_:)),
             preferences: MenuBarPreferences(), alerts: NotificationPreferences(), onChange: { _ in }, onAlertsChange: { _ in }, onLoginChange: { _ in },
             onDeviceMuteChange: { [weak target] id, muted in target?.setDeviceMuted(muted, for: id) })
+        controller.windowDidBecomeKey(Notification(name: NSWindow.didBecomeKeyNotification, object: controller.window))
+        controller.notifications.showFeedback(.testSubmitted)
+        return controller
     }
     private func update(_ controller: ControlsWindow, _ readings: [Reading], from target: Target) {
-        controller.update(readings: readings, notificationStatus: "Notifications enabled.", feedback: "Test submitted to macOS.", diagnostic: "SIMULATED", deviceSettings: target.deviceSettings, collectionMessage: target.collectionMessage)
+        controller.update(readings: readings, diagnostic: "SIMULATED", deviceSettings: target.deviceSettings, collectionMessage: target.collectionMessage)
     }
     private func mute(_ label: String, in controller: ControlsWindow) throws -> NSButton {
         try XCTUnwrap(descendants(try XCTUnwrap(controller.window?.contentView)).compactMap { $0 as? NSButton }.first {
@@ -105,6 +108,12 @@ final class DeviceControlsIntegrationTests: XCTestCase {
         XCTAssertEqual(button.state, .on)
         XCTAssertTrue(fields.contains { $0.stringValue.contains("Quiet delivery") })
         XCTAssertTrue(fields.contains { $0.stringValue.contains("Sound: off") })
+        XCTAssertEqual(target.policyReplies.count, 1, "Telemetry renders must not request policy again")
+        XCTAssertTrue(controller.technicalDetails.contains("authorization=provisional"))
+        XCTAssertTrue(controller.technicalDetails.contains("Test submitted"))
+        controller.notifications.showFeedback(.permissionFailed)
+        XCTAssertTrue(controller.technicalDetails.contains("permission request failed"))
+        XCTAssertEqual(target.policyReplies.count, 1)
     }
 
     func testReadFailureAnnouncementsDoNotClaimDeviceDisconnectsOrRepeat() {

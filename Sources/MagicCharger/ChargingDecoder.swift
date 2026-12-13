@@ -37,7 +37,9 @@ struct ChargingDecoder {
 }
 
 func reconciled(_ readings: [Reading]) -> [Reading] {
-    Dictionary(grouping: readings, by: { $0.id }).values.compactMap { group in
+    // Snapshots normally arrive in ID order. Strict ordering also proves uniqueness.
+    if zip(readings, readings.dropFirst()).allSatisfy({ $0.id < $1.id }) { return readings }
+    return Dictionary(grouping: readings, by: { $0.id }).values.compactMap { group in
         guard let newest = group.max(by: { $0.sampled < $1.sampled }) else { return nil }
         guard group.count > 1 else { return newest }
         let disagreement = Set(group.map { $0.state }).count > 1 || Set(group.map { $0.percent }).count > 1 || Set(group.map { $0.fullChargeEvidence }).count > 1
