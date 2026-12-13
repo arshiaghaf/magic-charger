@@ -46,6 +46,22 @@ struct NotificationReadiness: Equatable {
         let scheduled = scheduledDelivery == .enabled ? " Scheduled delivery may delay alerts." : ""
         return "Notification Center: \(state(notificationCenter)) · Sound: \(state(sound)).\(scheduled) Focus and screen sharing may suppress presentation."
     }
+    var diagnostic: String {
+        func setting(_ value: UNNotificationSetting) -> String {
+            switch value { case .enabled: return "enabled"; case .disabled: return "disabled"; case .notSupported: return "not supported"; @unknown default: return "unknown" }
+        }
+        let authorization: String
+        switch self.authorization {
+        case .authorized: authorization = "authorized"
+        case .provisional: authorization = "provisional (quiet delivery)"
+        case .denied: authorization = "denied"
+        case .notDetermined: authorization = "not requested"
+        default: authorization = "other"
+        }
+        let style: String
+        switch self.style { case .banner: style = "banner"; case .alert: style = "alert"; case .none: style = "none"; @unknown default: style = "unknown" }
+        return "Notification policy: authorization=\(authorization); alerts=\(setting(alerts)); style=\(style); Notification Center=\(setting(notificationCenter)); sound=\(setting(sound)); scheduled delivery=\(setting(scheduledDelivery))."
+    }
 }
 
 protocol NotificationSettingsReading: AnyObject {
@@ -66,7 +82,8 @@ final class NotificationControls: NSObject {
     private let feedback = NSTextField(wrappingLabelWithString: "")
     private var alertToggles: [AlertKind: NSButton] = [:]
     private let readSettings: (@escaping (NotificationReadiness) -> Void) -> Void
-    private var lastStatus: String?
+    private(set) var readiness: NotificationReadiness?
+    private(set) var lastFeedback: NotificationFeedback?
     private var settingsGeneration = 0
     var onLayoutChange: (() -> Void)?
     private let readinessDetail = NSTextField(wrappingLabelWithString: "")
@@ -109,17 +126,16 @@ final class NotificationControls: NSObject {
         feedback.widthAnchor.constraint(equalTo: view.widthAnchor).isActive = true
     }
 
-    func update(status: String, message: String) {
-        if status != lastStatus { lastStatus = status; refreshSettings() }
-        if message.hasPrefix("Test submitted") { feedback.stringValue = "Test submitted to macOS. Submission does not confirm a banner or sound. Check Notification Center and macOS settings."; feedback.isHidden = false }
-        else if message.hasPrefix("Open Notifications") || message.hasPrefix("System Settings") { feedback.stringValue = message; feedback.isHidden = false }
-        else if message.hasPrefix("Test not sent") || message.contains("failed") { feedback.stringValue = "Notification wasn’t sent. Open Notification Settings, then try again."; feedback.isHidden = false }
-        else { feedback.isHidden = true }
+    func showFeedback(_ result: NotificationFeedback?) {
+        lastFeedback = result
+        let message = result?.inlineMessage ?? ""
+        guard feedback.stringValue != message else { return }
+        feedback.stringValue = message
+        feedback.isHidden = message.isEmpty
+        onLayoutChange?()
     }
 
-    deinit { NotificationCenter.default.removeObserver(self) }
-
-    @objc func refreshSettings() {
+    func refreshSettings() {
         settingsGeneration += 1
         let generation = settingsGeneration
         readSettings { [weak self] readiness in
@@ -131,6 +147,8 @@ final class NotificationControls: NSObject {
     }
 
     func apply(_ readiness: NotificationReadiness) {
+        guard readiness != self.readiness else { return }
+        self.readiness = readiness
         notificationLabel.stringValue = readiness.summary
         readinessDetail.stringValue = readiness.detail
         enableButton.title = readiness.needsPermission ? "Enable Notifications…" : "Notification Settings…"

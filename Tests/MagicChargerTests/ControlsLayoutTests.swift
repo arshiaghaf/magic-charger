@@ -14,7 +14,8 @@ final class ControlsLayoutTests: XCTestCase {
             onChange: { _ in }, onAlertsChange: { _ in }, onLoginChange: { _ in })
         let reading = Reading(id: "SIMULATED-LAYOUT", name: "Magic Keyboard with an intentionally long display label", symbol: "keyboard",
             percent: 100, state: .unknown, sampled: Date(), evidence: "SIMULATED", fullChargeEvidence: true)
-        controller.update(readings: [reading], notificationStatus: "Notifications enabled.", feedback: "Test submitted to macOS.", diagnostic: "SIMULATED")
+        controller.update(readings: [reading], diagnostic: "SIMULATED")
+        controller.notifications.showFeedback(.testSubmitted)
         controller.updateLogin(status: .requiresApproval)
         let window = try XCTUnwrap(controller.window)
         let content = try XCTUnwrap(window.contentView)
@@ -22,7 +23,7 @@ final class ControlsLayoutTests: XCTestCase {
         for control in descendants(content).compactMap({ $0 as? NSControl }) { control.font = .systemFont(ofSize: 22) }
         controller.windowWillStartLiveResize(Notification(name: NSWindow.willStartLiveResizeNotification, object: window))
         window.setContentSize(NSSize(width: 360, height: 400))
-        controller.update(readings: [reading], notificationStatus: "Notifications enabled.", feedback: "Test submitted to macOS.", diagnostic: "SIMULATED")
+        controller.update(readings: [reading], diagnostic: "SIMULATED")
         content.layoutSubtreeIfNeeded()
         XCTAssertEqual(window.contentLayoutRect.width, 360)
         XCTAssertEqual(window.contentLayoutRect.height, 400)

@@ -65,7 +65,7 @@ final class ControlsWindowTests: XCTestCase {
             loginSettings: #selector(NSApplication.terminate(_:)), quit: #selector(NSApplication.terminate(_:)),
             preferences: MenuBarPreferences(), alerts: NotificationPreferences(),
             onChange: { _ in }, onAlertsChange: { _ in }, onLoginChange: { _ in }, notificationSettingsReader: { _ in })
-        controller.update(readings: [], notificationStatus: "Notifications enabled.", feedback: "", diagnostic: "SIMULATED")
+        controller.update(readings: [], diagnostic: "SIMULATED")
         let window = try XCTUnwrap(controller.window)
         window.contentView?.layoutSubtreeIfNeeded()
         XCTAssertEqual(window.contentLayoutRect.width, 500)
@@ -84,7 +84,7 @@ final class ControlsWindowTests: XCTestCase {
             onChange: { _ in }, onAlertsChange: { _ in }, onLoginChange: { _ in }, notificationSettingsReader: { _ in })
         let reading = Reading(id: "SIMULATED", name: "Magic Mouse", symbol: "magicmouse", percent: 79,
             state: .charging, sampled: Date(), evidence: "SIMULATED")
-        controller.update(readings: [reading], notificationStatus: "Notifications enabled.", feedback: "", diagnostic: "SIMULATED")
+        controller.update(readings: [reading], diagnostic: "SIMULATED")
         let window = try XCTUnwrap(controller.window)
         window.contentView?.layoutSubtreeIfNeeded()
         func findBox(_ view: NSView) -> NSBox? {

@@ -22,10 +22,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     var observations: [NSObjectProtocol] = []
     var identityKey = Data()
     var collectionMessage: String?
-    var notificationStatus = "Notifications have not been enabled."
-    var notificationFeedback = ""
-    var notificationDetails = "Notification policy has not been read."
-    var foregroundPresentation = "No foreground presentation callback observed in this process."
     var pollInterval: TimeInterval = 30
     let telemetryQueue = DispatchQueue(label: "local.magiccharger.telemetry", qos: .utility)
     let center = UNUserNotificationCenter.current()
@@ -49,7 +45,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let defaults = UserDefaults.standard
         if let key = defaults.data(forKey: "identityKey.v1"), key.count == 32 { identityKey = key }
         else { identityKey = SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }; defaults.set(identityKey, forKey: "identityKey.v1") }
-        updateNotificationStatus()
         engine = sessionStore.load()
         makeWindow(); accessoryMonitor.onChange = { [weak self] in self?.refresh() }; refresh()
         if !launchedAtLogin { showSettings() }
@@ -62,7 +57,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     func applicationDidBecomeActive(_ notification: Notification) {
         guard controls != nil else { return }
         controls.updateLogin(status: SMAppService.mainApp.status)
-        updateNotificationStatus()
     }
     func schedulePolling(_ interval: TimeInterval) {
         if timer != nil && pollInterval == interval { return }
@@ -85,11 +79,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let activeIDs = menuBar.retainChargingItems(for: readings)
         schedulePolling(activeIDs.isEmpty ? 30 : 10)
         var diagnostic = readings.isEmpty ? (outcome.message ?? "No supported accessories detected.\nMonitoring every 30 seconds.") : readings.map { "\($0.name): \($0.percent.map { "\($0)%" } ?? "unknown") — \($0.state.rawValue)\n\($0.evidence)" }.joined(separator: "\n\n")
-        diagnostic += "\n\nMenu-bar items: \(activeIDs.count); polling: \(Int(pollInterval)) seconds.\n" + notificationStatus
-        if !notificationFeedback.isEmpty { diagnostic += "\n" + notificationFeedback }
-        diagnostic += "\n" + starts.lastDecisions.joined(separator: "\n")
-        diagnostic += "\n\n" + notificationDetails + "\n" + foregroundPresentation
-        controls.update(readings: readings, notificationStatus: notificationStatus, feedback: notificationFeedback, diagnostic: diagnostic, deviceSettings: deviceSettings, collectionMessage: collectionMessage)
+        diagnostic += "\n\nMenu-bar items: \(activeIDs.count); polling: \(Int(pollInterval)) seconds.\n" + starts.lastDecisions.joined(separator: "\n")
+        controls.update(readings: readings, diagnostic: diagnostic, deviceSettings: deviceSettings, collectionMessage: collectionMessage)
         for r in readings {
             menuBar.present(r, preferences: displayPreferences, target: self)
         }
@@ -136,7 +127,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     @objc func showSettings() {
         window.makeKeyAndOrderFront(nil)
         controls.updateLogin(status: SMAppService.mainApp.status)
-        updateNotificationStatus()
         NSApp.activate(ignoringOtherApps: true)
     }
     @objc func quit() { NSApp.terminate(nil) }

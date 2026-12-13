@@ -10,7 +10,7 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
     private let documentView = ControlsDocumentView()
     private let stack = NSStackView()
     private let devices: DeviceCards
-    private let notifications: NotificationControls
+    let notifications: NotificationControls
     private let help = HelpControls()
     private let general: GeneralControls
     private let glyphToggle = NSButton(checkboxWithTitle: "Device icon", target: nil, action: nil)
@@ -19,6 +19,12 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
     private let preferenceHint = NSTextField(wrappingLabelWithString: "Keep at least one item visible.")
     private let onPreferencesChange: (MenuBarPreferences) -> Void
     private var diagnostic = ""
+    var foregroundPresentation = "No foreground presentation callback observed in this process."
+    var technicalDetails: String {
+        let policy = notifications.readiness?.diagnostic ?? "Notification policy has not been read."
+        return [diagnostic, policy, notifications.lastFeedback?.rawValue, foregroundPresentation]
+            .compactMap { $0 }.joined(separator: "\n\n")
+    }
     private var detailsWindow: NSWindow?
     private var hasUserResized = false
     private var adjustingLayout = false
@@ -35,8 +41,6 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
         super.init(window: window)
         help.onLayoutChange = { [weak self] in self?.resizeForContent() }
         notifications.onLayoutChange = { [weak self] in self?.resizeForContent() }
-        NotificationCenter.default.addObserver(notifications, selector: #selector(NotificationControls.refreshSettings),
-            name: NSWindow.didBecomeKeyNotification, object: window)
         window.center()
         let content = window.contentView!
         stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 20
@@ -82,10 +86,9 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    func update(readings: [Reading], notificationStatus: String, feedback message: String, diagnostic: String, deviceSettings: DeviceSettings? = nil, collectionMessage: String? = nil) {
+    func update(readings: [Reading], diagnostic: String, deviceSettings: DeviceSettings? = nil, collectionMessage: String? = nil) {
         self.diagnostic = diagnostic
         devices.update(readings, settings: deviceSettings, collectionMessage: collectionMessage)
-        notifications.update(status: notificationStatus, message: message)
         resizeForContent()
     }
 
@@ -103,6 +106,7 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
         min(requested, max(1, visible - chrome - 40))
     }
 
+    func windowDidBecomeKey(_ notification: Notification) { notifications.refreshSettings() }
     func windowWillStartLiveResize(_ notification: Notification) { hasUserResized = true }
     func windowDidResize(_ notification: Notification) {
         if !adjustingLayout { hasUserResized = true }
@@ -172,7 +176,7 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
         sheet.title = "Technical Details"
         let scroll = NSScrollView(frame: NSRect(x: 20, y: 60, width: 540, height: 280)); scroll.hasVerticalScroller = true
         let text = NSTextView(frame: scroll.bounds); text.isEditable = false; text.isSelectable = true; text.font = .monospacedSystemFont(ofSize: 13, weight: .regular)
-        text.string = diagnostic; text.textContainerInset = NSSize(width: 8, height: 8); scroll.documentView = text
+        text.string = technicalDetails; text.textContainerInset = NSSize(width: 8, height: 8); scroll.documentView = text
         let done = NSButton(title: "Done", target: self, action: #selector(closeDetails)); done.keyEquivalent = "\r"; done.frame = NSRect(x: 490, y: 18, width: 70, height: 30)
         sheet.contentView!.addSubview(scroll); sheet.contentView!.addSubview(done)
         detailsWindow = sheet; parent.beginSheet(sheet)
