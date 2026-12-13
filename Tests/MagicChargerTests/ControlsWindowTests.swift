@@ -32,6 +32,32 @@ final class ControlsWindowTests: XCTestCase {
         XCTAssertFalse(notFound.needsApproval)
     }
 
+    func testLoginToggleClicksAreBinaryBeforeAndAfterPendingApproval() throws {
+        var requests: [Bool] = []
+        let controls = GeneralControls(target: NSApplication.shared, updates: #selector(NSApplication.terminate(_:)),
+            loginSettings: #selector(NSApplication.terminate(_:)), onLoginChange: { requests.append($0) })
+        let buttons = controls.view.arrangedSubviews.compactMap { $0 as? NSButton }
+        let toggle = try XCTUnwrap(buttons.first { $0.title == "Launch at Login" })
+        let cancel = try XCTUnwrap(buttons.first { $0.title == "Cancel Login Request" })
+
+        controls.updateLogin(status: .notRegistered)
+        toggle.performClick(nil)
+        XCTAssertEqual(requests, [true])
+        controls.updateLogin(status: .enabled)
+        toggle.performClick(nil)
+        XCTAssertEqual(requests, [true, false])
+
+        controls.updateLogin(status: .requiresApproval)
+        XCTAssertEqual(toggle.state, .mixed)
+        XCTAssertFalse(toggle.isEnabled)
+        XCTAssertFalse(cancel.isHidden)
+        cancel.performClick(nil)
+        controls.updateLogin(status: .notFound)
+        XCTAssertTrue(cancel.isHidden)
+        toggle.performClick(nil)
+        XCTAssertEqual(requests, [true, false, false, true])
+    }
+
     func testFourAlertLayoutBuildsWithoutPrematureCrossHierarchyConstraints() throws {
         let application = NSApplication.shared
         let controller = ControlsWindow(target: application, enable: #selector(NSApplication.terminate(_:)),
