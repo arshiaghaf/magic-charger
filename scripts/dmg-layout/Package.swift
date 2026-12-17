@@ -6,7 +6,7 @@ let package = Package(
     name: "MagicChargerDmgLayout",
     platforms: [.macOS(.v14)],
     products: [.executable(name: "DmgLayout", targets: ["DmgLayout"])],
-    dependencies: [.package(url: "https://github.com/sindresorhus/DSStore.git", exact: "1.0.0")],
+    dependencies: [.package(url: "https://github.com/sindresorhus/DSStore.git", exact: "1.1.0")],
     targets: [
         .executableTarget(name: "DmgLayout", dependencies: [
             .product(name: "DSStore", package: "DSStore")
