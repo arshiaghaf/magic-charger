@@ -2,6 +2,12 @@
 
 This records public releases and historical source previews.
 
+## 2026.1228.3
+
+- Rebuilt the dashboard with a native toolbar and a cleaner, aligned accessory layout.
+- Simplified settings, notification controls and device status displays.
+- Added dashboard actions for available and downloaded updates through Sparkle.
+
 ## 2026.1228.2
 
 - Adopt calendar-based releases and deterministic update build numbers.
