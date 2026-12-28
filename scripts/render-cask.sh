@@ -12,7 +12,7 @@ URL="$3"
 DMG="Magic-Charger-$VERSION.dmg"
 
 if [ "$VERSION" != "$(cat VERSION)" ] ||
-   ! printf '%s\n' "$VERSION" | LC_ALL=C grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' ||
+   ! python3 scripts/release-version.py "$VERSION" >/dev/null ||
    [ ! -f "$ASSET" ] || [ "$(basename "$ASSET")" != "$DMG" ] ||
    [ "$URL" != "https://github.com/arshiaghaf/magic-charger/releases/download/v$VERSION/$DMG" ]; then
     echo "Expected the checkout version, the published DMG file, and its real HTTPS asset URL" >&2
@@ -35,7 +35,7 @@ trap 'exit 1' HUP INT TERM
 hdiutil attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$MOUNT_DIR" "$ASSET"
 MOUNTED=1
 sh scripts/validate-release-bundle.sh "$MOUNT_DIR/Magic Charger.app" "$VERSION" \
-    "${APP_BUILD:-$(cat BUILD_NUMBER)}" LICENSE
+    "$(python3 scripts/release-version.py "$(cat VERSION)")" LICENSE
 hdiutil detach -quiet "$MOUNT_DIR"
 MOUNTED=0
 rmdir "$MOUNT_DIR"

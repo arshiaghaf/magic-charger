@@ -10,7 +10,8 @@ The script uses `DEVELOPER_DIR` when supplied, otherwise the installed Xcode at
 It runs `swift test --configuration release` before building a release app,
 packaging the DMG, checking packaging regressions and verifying its checksum.
 An existing versioned DMG must be moved aside explicitly before rebuilding.
-`APP_BUILD`, if supplied, must be the same for build, package and cask checks.
+`VERSION` is the only version source; the build number is derived by
+`python3 scripts/release-version.py "$(cat VERSION)"`.
 
 The release-preparation workflow checks out the PR head SHA (or the dispatch
 SHA), verifies that SHA through `EXPECTED_SOURCE_SHA`, and uses this same test
@@ -45,8 +46,21 @@ enable the public update feed or produce a public installer. For distribution, u
 green commit, and a clean checkout. Neither a scheduled job nor a PR has access
 to Developer ID, notarization, release publishing or the update signing account.
 
-1. Set the marketing version in `VERSION` and increment `BUILD_NUMBER` for
-   every public update. Never reuse a public version, build number or tag.
+1. Set the marketing version in `VERSION` in UTC calendar format
+   `YYYY.MDD.N`: the month and two-digit day are stored as one integer
+   (January 4 is `104`), and `N` is the daily release sequence (1–99).
+   The release date must be valid and at least 2026-01-01. Build numbers
+   are derived as 1,000,000 + (whole calendar days since 2026-01-01 × 100)
+   + sequence. This preserves ordering across month/year/leap-day boundaries
+   and supersedes the legacy 0.1.0 build number 1. Never reuse a public
+   version, build number or tag; don't overwrite historical release assets.
+   To choose a new version, obtain the UTC date with `date -u '+%Y %m %d'`,
+   list published releases and tags with `gh release list --limit 100` and
+   `git ls-remote --tags origin`, and choose the calendar day's next unused
+   sequence above any already reserved or published sequence. For example,
+   the historical 0.1.0 (build 1, tag v0.1.0) uses release display title
+   2026.1228.1, so 2026.1228.2 is the first actual CalVer release. The old
+   title change does not change its historical tag, app bundle or signed feed.
 2. One-time setup: install the team's Developer ID Application certificate and
    private key in Keychain, configure an Apple `notarytool` profile for the same
    team, and use the pinned Sparkle distribution's `generate_keys --account
