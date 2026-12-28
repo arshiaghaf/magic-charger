@@ -14,15 +14,10 @@ DMG="Magic-Charger-$VERSION.dmg"
 if [ "$VERSION" != "$(cat VERSION)" ] ||
    ! printf '%s\n' "$VERSION" | LC_ALL=C grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' ||
    [ ! -f "$ASSET" ] || [ "$(basename "$ASSET")" != "$DMG" ] ||
-   ! printf '%s\n' "$URL" | LC_ALL=C grep -Eq '^https://[A-Za-z0-9._~:/?=&%+@-]+$'; then
+   [ "$URL" != "https://github.com/arshiaghaf/magic-charger/releases/download/v$VERSION/$DMG" ]; then
     echo "Expected the checkout version, the published DMG file, and its real HTTPS asset URL" >&2
     exit 2
 fi
-case "$URL" in
-    */"$DMG"|*/"$DMG"\?*) ;;
-    *) echo "URL must name the same versioned DMG asset" >&2; exit 2 ;;
-esac
-
 # Check the supplied release asset itself before declaring an ARM-only cask.
 MOUNT_DIR="$(mktemp -d "${TMPDIR:-/tmp}/magic-charger-cask.XXXXXX")"
 MOUNTED=0
@@ -52,13 +47,28 @@ cask "magic-charger" do
   version "$VERSION"
   sha256 "$SHA256"
 
-  url "$URL"
+  url "https://github.com/arshiaghaf/magic-charger/releases/download/v#{version}/Magic-Charger-#{version}.dmg"
   name "Magic Charger"
   desc "Charging notifications for Magic Keyboard and Magic Mouse"
   homepage "https://github.com/arshiaghaf/magic-charger"
 
-  depends_on macos: :sonoma
+  livecheck do
+    url :url
+    strategy :github_latest
+  end
+
+  auto_updates true
   depends_on arch: :arm64
+  depends_on macos: :sonoma
+
   app "Magic Charger.app"
+
+  uninstall quit: "co.arshia.magiccharger"
+
+  zap trash: [
+    "~/Library/Caches/co.arshia.magiccharger",
+    "~/Library/Preferences/co.arshia.magiccharger.plist",
+    "~/Library/Saved Application State/co.arshia.magiccharger.savedState",
+  ]
 end
 CASK
