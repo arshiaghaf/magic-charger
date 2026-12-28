@@ -7,15 +7,7 @@ fi
 CONFIGURATION="${CONFIGURATION:-debug}"
 case "$CONFIGURATION" in debug|release) ;; *) echo "CONFIGURATION must be debug or release" >&2; exit 2 ;; esac
 APP_VERSION="$(cat VERSION)"
-APP_BUILD="${APP_BUILD:-$(cat BUILD_NUMBER)}"
-if ! printf '%s\n' "$APP_VERSION" | LC_ALL=C grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-    echo "VERSION must contain a numeric major.minor.patch version" >&2
-    exit 2
-fi
-if ! printf '%s\n' "$APP_BUILD" | LC_ALL=C grep -Eq '^[1-9][0-9]*$'; then
-    echo "APP_BUILD must be a positive integer" >&2
-    exit 2
-fi
+APP_BUILD="$(python3 scripts/release-version.py "$APP_VERSION")"
 swift build --force-resolved-versions --configuration "$CONFIGURATION"
 BIN_DIR="$(swift build --configuration "$CONFIGURATION" --show-bin-path)"
 APP="build/Magic Charger.app"

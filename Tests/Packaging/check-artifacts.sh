@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")/../.."
 ROOT="$PWD"
 VERSION="$(cat VERSION)"
-BUILD="${APP_BUILD:-$(cat BUILD_NUMBER)}"
+BUILD="$(python3 scripts/release-version.py "$(cat VERSION)")"
 ASSET="$ROOT/dist/Magic-Charger-$VERSION.dmg"
 test -f "$ASSET"
 FIXTURES="$(mktemp -d "${TMPDIR:-/tmp}/magic-charger-packaging-check.XXXXXX")"
@@ -65,8 +65,8 @@ for CASE in identity version build debug missing-license changed-license invalid
 
     # Packaging consumes the very same validator before creating any DMG.
     mkdir -p "$CASE_ROOT/scripts" "$CASE_ROOT/build"
-    cp scripts/package-dmg.sh scripts/validate-release-bundle.sh "$CASE_ROOT/scripts/"
-    cp VERSION BUILD_NUMBER LICENSE "$CASE_ROOT/"
+    cp scripts/package-dmg.sh scripts/validate-release-bundle.sh scripts/release-version.py "$CASE_ROOT/scripts/"
+    cp VERSION LICENSE "$CASE_ROOT/"
     mv "$APP" "$CASE_ROOT/build/Magic Charger.app"
     if sh "$CASE_ROOT/scripts/package-dmg.sh" > "$CASE_ROOT/package.log" 2>&1; then
         echo "FAIL: packaging accepted $CASE bundle" >&2; exit 1

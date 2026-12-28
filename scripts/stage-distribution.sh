@@ -26,8 +26,8 @@ git clone --quiet --local --no-checkout . "$work/src"
 cd "$work/src"
 git checkout --quiet --detach "$src"
 version="$(cat VERSION)"
-build="$(cat BUILD_NUMBER)"
-unset APP_BUILD MAGIC_CHARGER_DIST_DIR
+build="$(python3 scripts/release-version.py "$(cat VERSION)")"
+unset MAGIC_CHARGER_DIST_DIR
 [[ -s release/SparklePublicKey.txt ]] || die 'Missing committed Magic Charger public key'
 swift package resolve --force-resolved-versions
 tools="$PWD/.build/artifacts/sparkle/Sparkle/bin"

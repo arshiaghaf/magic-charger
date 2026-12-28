@@ -23,7 +23,7 @@ trap 'exit 1' HUP INT TERM
 hdiutil attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$mount" "$dmg"
 attached=1
 app="$mount/Magic Charger.app"
-MAGIC_CHARGER_CONFIGURE_UPDATES=1 sh scripts/validate-release-bundle.sh "$app" "$(cat VERSION)" "$(cat BUILD_NUMBER)" LICENSE
+MAGIC_CHARGER_CONFIGURE_UPDATES=1 sh scripts/validate-release-bundle.sh "$app" "$(cat VERSION)" "$(python3 scripts/release-version.py "$(cat VERSION)")" LICENSE
 codesign --verify --strict --deep -R="$requirement" "$app"
 xcrun stapler validate "$app"
 spctl --assess --type execute "$app"

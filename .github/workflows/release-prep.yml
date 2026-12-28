@@ -10,7 +10,6 @@ on:
       - LICENSE
       - build-app.sh
       - VERSION
-      - BUILD_NUMBER
       - assets/**
       - release/**
       - scripts/**
@@ -26,8 +25,8 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Verify appcast contract
-        run: PYTHONDONTWRITEBYTECODE=1 python3 Tests/Packaging/test-appcast.py
+      - name: Verify release version and appcast contracts
+        run: python3 -B -m unittest discover -s Tests/Packaging -p "test_*.py"
       - name: Verify release test gate
         run: sh Tests/Packaging/check-release-gate.sh
       - name: Test and prepare exact-source release artifacts
@@ -40,7 +39,7 @@ jobs:
           if plutil -extract SUFeedURL raw -o - "$plist" >/dev/null 2>&1; then exit 1; fi
           export CONFIGURATION=release MAGIC_CHARGER_CONFIGURE_UPDATES=1
           sh build-app.sh
-          sh scripts/validate-release-bundle.sh "build/Magic Charger.app" "$(cat VERSION)" "$(cat BUILD_NUMBER)" LICENSE
+          sh scripts/validate-release-bundle.sh "build/Magic Charger.app" "$(cat VERSION)" "$(python3 scripts/release-version.py "$(cat VERSION)")" LICENSE
       - uses: actions/upload-artifact@v7.0.2
         if: github.event_name == 'workflow_dispatch'
         with:

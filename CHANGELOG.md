@@ -2,7 +2,11 @@
 
 This records public releases and historical source previews.
 
-## 0.1.0
+## 2026.1228.2
+
+- Adopt calendar-based releases and deterministic update build numbers.
+
+## 0.1.0 (published as 2026.1228.1)
 
 - First signed and notarized Apple silicon release for macOS 14 and later.
 - Native menu-bar charging status, independent per-accessory reminders and notification controls.

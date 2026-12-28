@@ -12,7 +12,7 @@ if [ ! -d "$APP" ]; then
 fi
 
 VERSION="$(cat VERSION)"
-BUILD="${APP_BUILD:-$(cat BUILD_NUMBER)}"
+BUILD="$(python3 scripts/release-version.py "$(cat VERSION)")"
 sh scripts/validate-release-bundle.sh "$APP" "$VERSION" "$BUILD" LICENSE
 
 DIST="${MAGIC_CHARGER_DIST_DIR:-dist}"

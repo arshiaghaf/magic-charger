@@ -6,7 +6,8 @@ FIXTURE="$(mktemp -d "${TMPDIR:-/tmp}/magic-charger-release-gate.XXXXXX")"
 trap 'rm -rf "$FIXTURE"' EXIT
 trap 'exit 1' HUP INT TERM
 mkdir -p "$FIXTURE/scripts" "$FIXTURE/Tests/ReleaseGateTests"
-cp scripts/prepare-release.sh "$FIXTURE/scripts/"
+cp scripts/prepare-release.sh scripts/release-version.py "$FIXTURE/scripts/"
+cp VERSION "$FIXTURE/"
 cat > "$FIXTURE/Package.swift" <<'PACKAGE'
 // swift-tools-version: 6.0
 import PackageDescription
