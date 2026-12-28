@@ -72,7 +72,7 @@ final class NotificationReadinessTests: XCTestCase {
     }
 
     @MainActor func testPolicyRefreshIsNotPolledAndOlderRepliesCannotOverwriteNewerPolicy() async {
-        var replies: [(NotificationReadiness) -> Void] = []
+        var replies: [NotificationReadiness.Completion] = []
         let controls = NotificationControls(target: NSApplication.shared, enable: #selector(NSApplication.terminate(_:)),
             test: #selector(NSApplication.terminate(_:)), alerts: NotificationPreferences(), onAlertsChange: { _ in },
             readSettings: { replies.append($0) })
@@ -98,7 +98,7 @@ final class NotificationReadinessTests: XCTestCase {
             let readiness: NotificationReadiness
             var reads = 0
             init(_ readiness: NotificationReadiness) { self.readiness = readiness }
-            func readNotificationReadiness(_ completion: @escaping (NotificationReadiness) -> Void) {
+            func readNotificationReadiness(_ completion: @escaping NotificationReadiness.Completion) {
                 reads += 1; completion(readiness)
             }
         }

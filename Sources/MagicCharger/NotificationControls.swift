@@ -2,6 +2,9 @@ import AppKit
 import UserNotifications
 
 struct NotificationReadiness: Equatable {
+    typealias Completion = (NotificationReadiness) -> Void
+    typealias Reader = (@escaping Completion) -> Void
+
     let authorization: UNAuthorizationStatus
     let alerts: UNNotificationSetting
     let style: UNAlertStyle
@@ -65,11 +68,11 @@ struct NotificationReadiness: Equatable {
 }
 
 protocol NotificationSettingsReading: AnyObject {
-    func readNotificationReadiness(_ completion: @escaping (NotificationReadiness) -> Void)
+    func readNotificationReadiness(_ completion: @escaping NotificationReadiness.Completion)
 }
 
 extension AppDelegate: NotificationSettingsReading {
-    func readNotificationReadiness(_ completion: @escaping (NotificationReadiness) -> Void) {
+    func readNotificationReadiness(_ completion: @escaping NotificationReadiness.Completion) {
         center.getNotificationSettings { completion(NotificationReadiness($0)) }
     }
 }
@@ -81,7 +84,7 @@ final class NotificationControls: NSObject {
     private let testButton: NSButton
     private let feedback = NSTextField(wrappingLabelWithString: "")
     private var alertToggles: [AlertKind: NSButton] = [:]
-    private let readSettings: (@escaping (NotificationReadiness) -> Void) -> Void
+    private let readSettings: NotificationReadiness.Reader
     private(set) var readiness: NotificationReadiness?
     private(set) var lastFeedback: NotificationFeedback?
     private var settingsGeneration = 0
@@ -91,7 +94,7 @@ final class NotificationControls: NSObject {
 
     init(target: AnyObject, enable: Selector, test: Selector, alerts: NotificationPreferences,
          onAlertsChange: @escaping (NotificationPreferences) -> Void,
-         readSettings: ((@escaping (NotificationReadiness) -> Void) -> Void)? = nil) {
+         readSettings: NotificationReadiness.Reader? = nil) {
         self.onAlertsChange = onAlertsChange
         self.readSettings = readSettings ?? { [weak target] completion in
             (target as? NotificationSettingsReading)?.readNotificationReadiness(completion)

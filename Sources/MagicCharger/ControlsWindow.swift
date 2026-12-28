@@ -29,7 +29,7 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
     private var hasUserResized = false
     private var adjustingLayout = false
 
-    init(target: AnyObject, enable: Selector, test: Selector, updates: Selector, loginSettings: Selector, quit: Selector, preferences: MenuBarPreferences, alerts: NotificationPreferences, onChange: @escaping (MenuBarPreferences) -> Void, onAlertsChange: @escaping (NotificationPreferences) -> Void, onLoginChange: @escaping (Bool) -> Void, notificationSettingsReader: ((@escaping (NotificationReadiness) -> Void) -> Void)? = nil, onDeviceMuteChange: @escaping (String, Bool) -> Void = { _, _ in }) {
+    init(target: AnyObject, enable: Selector, test: Selector, updates: Selector, loginSettings: Selector, quit: Selector, preferences: MenuBarPreferences, alerts: NotificationPreferences, onChange: @escaping (MenuBarPreferences) -> Void, onAlertsChange: @escaping (NotificationPreferences) -> Void, onLoginChange: @escaping (Bool) -> Void, notificationSettingsReader: NotificationReadiness.Reader? = nil, onDeviceMuteChange: @escaping DeviceCards.MuteChange = { _, _ in }) {
         devices = DeviceCards(onMuteChange: onDeviceMuteChange)
         onPreferencesChange = onChange
         notifications = NotificationControls(target: target, enable: enable, test: test, alerts: alerts, onAlertsChange: onAlertsChange, readSettings: notificationSettingsReader)

@@ -10,11 +10,11 @@ final class DeviceControlsIntegrationTests: XCTestCase {
         var lifecycle = AlertLifecycle()
         var collectionMessage: String?
         var commands: [(String, Bool)] = []
-        var policyReplies: [(NotificationReadiness) -> Void] = []
+        var policyReplies: [NotificationReadiness.Completion] = []
         func setDeviceMuted(_ muted: Bool, for id: String) {
             commands.append((id, muted)); deviceSettings.setMuted(muted, for: id); lifecycle.invalidateDevice(id)
         }
-        func readNotificationReadiness(_ completion: @escaping (NotificationReadiness) -> Void) { policyReplies.append(completion) }
+        func readNotificationReadiness(_ completion: @escaping NotificationReadiness.Completion) { policyReplies.append(completion) }
     }
     private func reading(_ id: String, percent: Int = 79, state: Charging = .charging) -> Reading {
         Reading(id: id, name: "SIMULATED personal name must not appear", symbol: "magicmouse", percent: percent,
