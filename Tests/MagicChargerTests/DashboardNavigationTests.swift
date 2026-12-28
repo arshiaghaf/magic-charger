@@ -6,6 +6,16 @@ import XCTest
 final class DashboardNavigationTests: XCTestCase {
     private func descendants(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(descendants) }
 
+    func testSettingsSurfaceMeasuresItsActualContentAndInsets() {
+        let label = NSTextField(wrappingLabelWithString: "Download a new version of Magic Charger")
+        let button = NSButton(title: "Download Update", target: nil, action: nil)
+        let row = NSStackView(views: [label, button])
+        row.orientation = .vertical; row.alignment = .leading
+        let group = DashboardStyle.group([row])
+        group.widthAnchor.constraint(equalToConstant: 298).isActive = true
+        XCTAssertGreaterThanOrEqual(group.fittingSize.height, label.intrinsicContentSize.height + button.intrinsicContentSize.height + 28)
+    }
+
     private final class Actions: NSObject {
         var quitCount = 0
         @objc func quitAction() { quitCount += 1 }

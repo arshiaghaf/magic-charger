@@ -111,7 +111,7 @@ private final class DeviceCard: NSObject {
         super.init()
         view.identifier = .init("accessory-card")
         view.boxType = .custom; view.cornerRadius = 10; view.borderWidth = 0.5; view.borderColor = .separatorColor
-        view.fillColor = .controlBackgroundColor; view.contentViewMargins = NSSize(width: 14, height: 13)
+        view.fillColor = .controlBackgroundColor; view.contentViewMargins = .zero
         image.setAccessibilityHidden(true)
         image.cell?.setAccessibilityHidden(true)
         image.contentTintColor = .secondaryLabelColor; image.imageScaling = .scaleProportionallyDown
@@ -145,8 +145,8 @@ private final class DeviceCard: NSObject {
         row.widthAnchor.constraint(equalTo: content.widthAnchor).isActive = true
         view.contentView!.addSubview(content)
         NSLayoutConstraint.activate([
-            content.leadingAnchor.constraint(equalTo: view.contentView!.leadingAnchor), content.trailingAnchor.constraint(equalTo: view.contentView!.trailingAnchor),
-            content.topAnchor.constraint(equalTo: view.contentView!.topAnchor), content.bottomAnchor.constraint(equalTo: view.contentView!.bottomAnchor),
+            content.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14), content.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
+            content.topAnchor.constraint(equalTo: view.topAnchor, constant: 13), content.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -13),
             view.heightAnchor.constraint(greaterThanOrEqualToConstant: 68)
         ])
         update(reading, muted: muted)

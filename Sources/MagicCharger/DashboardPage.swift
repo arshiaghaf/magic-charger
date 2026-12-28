@@ -75,7 +75,7 @@ enum DashboardStyle {
         box.borderColor = .separatorColor
         box.borderWidth = 0.5
         box.fillColor = .controlBackgroundColor
-        box.contentViewMargins = NSSize(width: 15, height: 14)
+        box.contentViewMargins = .zero
         let stack = NSStackView()
         stack.orientation = .vertical
         stack.alignment = .leading
@@ -95,8 +95,8 @@ enum DashboardStyle {
         let host = box.contentView!
         host.addSubview(stack)
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: host.leadingAnchor), stack.trailingAnchor.constraint(equalTo: host.trailingAnchor),
-            stack.topAnchor.constraint(equalTo: host.topAnchor), stack.bottomAnchor.constraint(equalTo: host.bottomAnchor)
+            stack.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 15), stack.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -15),
+            stack.topAnchor.constraint(equalTo: box.topAnchor, constant: 14), stack.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -14)
         ])
         return box
     }
