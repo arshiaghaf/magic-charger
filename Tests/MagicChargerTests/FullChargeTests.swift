@@ -38,12 +38,12 @@ final class FullChargeTests: XCTestCase {
     func testFullEvidenceDoesNotAssertActiveCurrentOrAcceptConflict() {
         let os = OperatingSystemVersion(majorVersion: 27, minorVersion: 2, patchVersion: 0)
         for product in [801,803] {
-            XCTAssertEqual(ChargingDecoder.decode(vendor: 76, product: product, transport: "Bluetooth", os: os,
-                percent: 100, flags: 3, batteryCharging: nil, isCharging: nil), .unknown)
-            XCTAssertTrue(ChargingDecoder.fullChargeEvidence(vendor: 76, product: product, transport: "Bluetooth", os: os,
-                percent: 100, flags: 3, batteryCharging: nil, isCharging: nil))
-            XCTAssertFalse(ChargingDecoder.fullChargeEvidence(vendor: 76, product: product, transport: "Bluetooth", os: os,
-                percent: 100, flags: 3, batteryCharging: false, isCharging: nil))
+            let decoder = ChargingDecoder(vendor: 76, product: product, transport: "Bluetooth", os: os,
+                percent: 100, flags: 3, batteryCharging: nil, isCharging: nil)
+            XCTAssertEqual(decoder.state, .unknown)
+            XCTAssertTrue(decoder.fullChargeEvidence)
+            XCTAssertFalse(ChargingDecoder(vendor: 76, product: product, transport: "Bluetooth", os: os,
+                percent: 100, flags: 3, batteryCharging: false, isCharging: nil).fullChargeEvidence)
         }
     }
     func testFullFlagEvidenceBehavesConsistentlyAcrossOSVersions() {
@@ -54,19 +54,19 @@ final class FullChargeTests: XCTestCase {
         ]
         for system in versions {
             for product in [801, 803] {
-                XCTAssertTrue(ChargingDecoder.fullChargeEvidence(vendor: 76, product: product, transport: "Bluetooth", os: system,
-                    percent: 100, flags: 3, batteryCharging: nil, isCharging: nil))
-                XCTAssertFalse(ChargingDecoder.fullChargeEvidence(vendor: 76, product: product, transport: "Bluetooth", os: system,
-                    percent: 100, flags: 4, batteryCharging: nil, isCharging: nil))
-                XCTAssertFalse(ChargingDecoder.fullChargeEvidence(vendor: 76, product: product, transport: "Bluetooth", os: system,
-                    percent: 100, flags: 2, batteryCharging: nil, isCharging: nil))
-                XCTAssertFalse(ChargingDecoder.fullChargeEvidence(vendor: 76, product: product, transport: "Bluetooth", os: system,
-                    percent: 100, flags: 3, batteryCharging: false, isCharging: nil))
-                XCTAssertFalse(ChargingDecoder.fullChargeEvidence(vendor: 76, product: product, transport: "USB", os: system,
-                    percent: 100, flags: 3, batteryCharging: nil, isCharging: nil))
+                XCTAssertTrue(ChargingDecoder(vendor: 76, product: product, transport: "Bluetooth", os: system,
+                    percent: 100, flags: 3, batteryCharging: nil, isCharging: nil).fullChargeEvidence)
+                XCTAssertFalse(ChargingDecoder(vendor: 76, product: product, transport: "Bluetooth", os: system,
+                    percent: 100, flags: 4, batteryCharging: nil, isCharging: nil).fullChargeEvidence)
+                XCTAssertFalse(ChargingDecoder(vendor: 76, product: product, transport: "Bluetooth", os: system,
+                    percent: 100, flags: 2, batteryCharging: nil, isCharging: nil).fullChargeEvidence)
+                XCTAssertFalse(ChargingDecoder(vendor: 76, product: product, transport: "Bluetooth", os: system,
+                    percent: 100, flags: 3, batteryCharging: false, isCharging: nil).fullChargeEvidence)
+                XCTAssertFalse(ChargingDecoder(vendor: 76, product: product, transport: "USB", os: system,
+                    percent: 100, flags: 3, batteryCharging: nil, isCharging: nil).fullChargeEvidence)
             }
-            XCTAssertFalse(ChargingDecoder.fullChargeEvidence(vendor: 76, product: 999, transport: "Bluetooth", os: system,
-                percent: 100, flags: 3, batteryCharging: nil, isCharging: nil))
+            XCTAssertFalse(ChargingDecoder(vendor: 76, product: 999, transport: "Bluetooth", os: system,
+                percent: 100, flags: 3, batteryCharging: nil, isCharging: nil).fullChargeEvidence)
         }
     }
 }

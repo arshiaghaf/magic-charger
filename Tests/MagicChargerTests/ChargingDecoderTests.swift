@@ -5,8 +5,8 @@ final class ChargingDecoderTests: XCTestCase {
     func decode(_ flags: Int?, percent: Int? = 65, vendor: Int = 76, product: Int = 803,
                 transport: String? = "Bluetooth", system: OperatingSystemVersion? = nil,
                 a: Bool? = nil, b: Bool? = nil) -> Charging {
-        ChargingDecoder.decode(vendor: vendor, product: product, transport: transport, os: system ?? os,
-                               percent: percent, flags: flags, batteryCharging: a, isCharging: b)
+        ChargingDecoder(vendor: vendor, product: product, transport: transport, os: system ?? os,
+                               percent: percent, flags: flags, batteryCharging: a, isCharging: b).state
     }
     func testScopedCableTransitionAndFullUncertainty() {
         for product in [803, 801] {

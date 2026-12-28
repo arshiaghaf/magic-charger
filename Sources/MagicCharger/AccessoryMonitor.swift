@@ -41,14 +41,13 @@ enum AccessoryProperties {
         let first = boolean("BatteryCharging"), second = boolean("IsCharging")
         let flags = properties["BatteryStatusFlags"] as? Int
         let transport = properties["Transport"] as? String
-        let state = ChargingDecoder.decode(vendor: vendor, product: productID, transport: transport,
+        let decoder = ChargingDecoder(vendor: vendor, product: productID, transport: transport,
             os: os, percent: percent, flags: flags, batteryCharging: first, isCharging: second)
-        let fullEvidence = ChargingDecoder.fullChargeEvidence(vendor: vendor, product: productID, transport: transport,
-            os: os, percent: percent, flags: flags, batteryCharging: first, isCharging: second)
+        let state = decoder.state
         return Reading(id: id, name: keyboard ? "Magic Keyboard" : "Magic Mouse", symbol: keyboard ? "keyboard" : "magicmouse",
             percent: percent, state: state, sampled: sampled,
             evidence: "Transport: \(transport ?? "unknown"); flags: \(flags.map(String.init) ?? "unknown"); charging: \(state.rawValue). Driver freshness unavailable. Identity: \(stableID == nil ? "registry only" : "private stable digest").",
-            fullChargeEvidence: fullEvidence)
+            fullChargeEvidence: decoder.fullChargeEvidence)
     }
 }
 
