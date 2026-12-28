@@ -4,6 +4,7 @@ import AppKit
 final class DeviceCards {
     typealias MuteChange = (String, Bool) -> Void
     let view = NSStackView()
+    var onLayoutChange: (() -> Void)?
     private var cards: [String: DeviceCard] = [:]
     private var orderedIDs: [String] = []
     private let empty = NSStackView()
@@ -72,6 +73,7 @@ final class DeviceCards {
         for reading in additions {
             needsLayout = true
             let card = DeviceCard(reading, muted: settings?.isMuted(reading.id), onMuteChange: onMuteChange)
+            card.onLayoutChange = { [weak self] in self?.onLayoutChange?() }
             cards[reading.id] = card; orderedIDs.append(reading.id)
             view.addArrangedSubview(card.view)
             card.view.widthAnchor.constraint(equalTo: view.widthAnchor).isActive = true
@@ -101,6 +103,7 @@ private final class DeviceCard: NSObject {
     private let content = NSStackView()
     private let meter = BatteryMeter()
     private let row = NSStackView()
+    var onLayoutChange: (() -> Void)?
     private let mute = NSButton(title: "Mute automatic alerts", target: nil, action: nil)
     private let muteHint = NSTextField(wrappingLabelWithString: "Temporary choice · may reset after reconnecting or quitting.")
     private let id: String
@@ -129,6 +132,7 @@ private final class DeviceCard: NSObject {
         percent.setContentHuggingPriority(.required, for: .horizontal)
         percent.setContentCompressionResistancePriority(.required, for: .horizontal)
         for view in [image, labels, percent] { row.addArrangedSubview(view) }
+        row.distribution = .fill
         row.spacing = 14; row.alignment = .centerY; row.translatesAutoresizingMaskIntoConstraints = false
         mute.setButtonType(.toggle)
         mute.bezelStyle = .accessoryBarAction
@@ -136,6 +140,7 @@ private final class DeviceCard: NSObject {
         mute.image = NSImage(systemSymbolName: "bell", accessibilityDescription: nil)
         mute.alternateImage = NSImage(systemSymbolName: "bell.slash", accessibilityDescription: nil)
         mute.target = self; mute.action = #selector(changeMute)
+        mute.setContentHuggingPriority(.required, for: .horizontal)
         mute.setContentCompressionResistancePriority(.required, for: .horizontal)
         muteHint.font = .preferredFont(forTextStyle: .body); muteHint.textColor = .secondaryLabelColor
         meter.setAccessibilityElement(false); meter.setAccessibilityHidden(true)
@@ -153,7 +158,18 @@ private final class DeviceCard: NSObject {
         update(reading, muted: muted)
     }
 
-    @objc private func changeMute() { onMuteChange(id, mute.state == .on) }
+    @objc private func changeMute() {
+        let muted = mute.state == .on
+        if updateMuteHint(muted) { onLayoutChange?() }
+        onMuteChange(id, muted)
+    }
+
+    private func updateMuteHint(_ muted: Bool?) -> Bool {
+        let hide = muted != true || DeviceIdentity.isPersistent(id)
+        guard muteHint.isHidden != hide else { return false }
+        muteHint.isHidden = hide
+        return true
+    }
 
     @discardableResult func update(_ reading: Reading, muted: Bool?) -> Bool {
         var needsLayout = mute.isHidden != (muted == nil)
@@ -162,7 +178,7 @@ private final class DeviceCard: NSObject {
             muteHint.widthAnchor.constraint(equalTo: content.widthAnchor).isActive = true
         }
         mute.isHidden = muted == nil
-        muteHint.isHidden = muted == nil || DeviceIdentity.isPersistent(id)
+        if updateMuteHint(muted) { needsLayout = true }
         if let muted = muted {
             let value: NSControl.StateValue = muted ? .on : .off
             if mute.state != value { mute.state = value }

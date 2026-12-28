@@ -7,6 +7,30 @@ import XCTest
 final class DashboardNavigationTests: XCTestCase {
     private func descendants(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(descendants) }
 
+    func testPercentageAndMuteUseStableTrailingColumnsForDifferentAccessoryNames() throws {
+        let action = #selector(NSApplication.terminate(_:))
+        let controller = ControlsWindow(target: NSApplication.shared, enable: action, test: action, updates: action,
+            loginSettings: action, quit: action, preferences: MenuBarPreferences(), alerts: NotificationPreferences(),
+            onChange: { _ in }, onAlertsChange: { _ in }, onLoginChange: { _ in }, notificationSettingsReader: { _ in })
+        let window = try XCTUnwrap(controller.window), host = try XCTUnwrap(window.contentView)
+        defer { window.close() }
+        let readings = [("mouse", "Magic Mouse", 38), ("keyboard", "Magic Keyboard", 100)].map { id, name, charge in
+            Reading(id: id, name: name, symbol: "keyboard", percent: charge, state: .idle, sampled: Date(), evidence: "fixture")
+        }
+        controller.update(readings: readings, diagnostic: "", deviceSettings: DeviceSettings())
+        host.layoutSubtreeIfNeeded()
+        let cards = descendants(host).compactMap { $0 as? NSBox }.filter { $0.identifier?.rawValue == "accessory-card" }
+        XCTAssertEqual(cards.count, 2)
+        let positions = try cards.map { card in
+            let button = try XCTUnwrap(descendants(card).compactMap { $0 as? NSButton }.first)
+            let percentage = try XCTUnwrap(descendants(card).compactMap { $0 as? NSTextField }.first { $0.stringValue.hasSuffix("%") })
+            let buttonFrame = button.convert(button.bounds, to: card)
+            XCTAssertLessThan(card.bounds.maxX - buttonFrame.maxX, 20)
+            return percentage.convert(percentage.bounds, to: card).maxX
+        }
+        XCTAssertEqual(positions.first ?? 0, positions.last ?? 100, accuracy: 1)
+    }
+
     func testSettingsSurfaceMeasuresItsActualContentAndInsets() {
         let label = NSTextField(wrappingLabelWithString: "Download a new version of Magic Charger")
         let button = NSButton(title: "Download Update", target: nil, action: nil)

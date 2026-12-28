@@ -61,6 +61,7 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
         window.quitDashboard = { [weak target] in
             if let target { NSApp.sendAction(quit, to: target, from: nil) }
         }
+        devices.onLayoutChange = { [weak self] in self?.resizeForContent() }
         help.onLayoutChange = { [weak self] in self?.resizeForContent() }
         notifications.onLayoutChange = { [weak self] in self?.resizeForContent() }
         window.center()
