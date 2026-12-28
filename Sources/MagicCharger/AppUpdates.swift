@@ -20,16 +20,13 @@ final class AppUpdates: NSObject, SPUStandardUserDriverDelegate {
         controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: self)
     }
 
-    // When the app is in the background, show a reminder in Settings rather
-    // than taking focus or adding a permanent icon. The action resumes Sparkle.
+    // Keep Sparkle's standard background-app presentation (which avoids
+    // taking focus at inopportune times). Don't hide its update alert when no
+    // accessory is charging and the Settings window is closed.
     var supportsGentleScheduledUpdateReminders: Bool { true }
 
-    func standardUserDriverShouldHandleShowingScheduledUpdate(_ update: SUAppcastItem, andInImmediateFocus immediateFocus: Bool) -> Bool {
-        immediateFocus && NSApp.isActive
-    }
-
     func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState) {
-        if !handleShowingUpdate { onReminder?("Version \(update.displayVersionString) is available.") }
+        if !state.userInitiated { onReminder?("Version \(update.displayVersionString) is available.") }
     }
 
     func standardUserDriverWillFinishUpdateSession() { onReminder?("") }
