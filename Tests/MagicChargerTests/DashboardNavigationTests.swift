@@ -6,6 +6,33 @@ import XCTest
 final class DashboardNavigationTests: XCTestCase {
     private func descendants(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(descendants) }
 
+    private final class Actions: NSObject {
+        var quitCount = 0
+        @objc func quitAction() { quitCount += 1 }
+    }
+
+    func testDashboardShortcutsWorkFromAccessoriesWithoutTerminatingTestProcess() throws {
+        _ = NSApplication.shared
+        let actions = Actions()
+        let action = #selector(Actions.quitAction)
+        let controller = ControlsWindow(target: actions, enable: action, test: action, updates: action,
+            loginSettings: action, quit: action, preferences: MenuBarPreferences(), alerts: NotificationPreferences(),
+            onChange: { _ in }, onAlertsChange: { _ in }, onLoginChange: { _ in }, notificationSettingsReader: { _ in })
+        let window = try XCTUnwrap(controller.window)
+        defer { window.close() }
+        func pressCommand(_ character: String) throws {
+            let event = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command,
+                timestamp: 0, windowNumber: window.windowNumber, context: nil, characters: character,
+                charactersIgnoringModifiers: character, isARepeat: false, keyCode: 0))
+            XCTAssertTrue(window.performKeyEquivalent(with: event))
+        }
+        try pressCommand("q")
+        XCTAssertEqual(actions.quitCount, 1)
+        try pressCommand(",")
+        let selector = try XCTUnwrap(descendants(try XCTUnwrap(window.contentView)).compactMap { $0 as? NSSegmentedControl }.first)
+        XCTAssertEqual(selector.selectedSegment, ControlsWindow.Destination.settings.rawValue)
+    }
+
     func testNavigationPreservesDeviceIdentityScrollPositionAndWindowSize() throws {
         let app = NSApplication.shared
         let action = #selector(NSApplication.terminate(_:))

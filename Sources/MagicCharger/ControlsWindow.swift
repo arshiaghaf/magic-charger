@@ -2,6 +2,24 @@ import AppKit
 import ServiceManagement
 import Sparkle
 
+private final class DashboardWindow: NSWindow {
+    var openSettings: (() -> Void)?
+    var quitDashboard: (() -> Void)?
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        // Accessory apps have no main-menu shortcuts. These must remain
+        // reachable even while the Settings page and its buttons are hidden.
+        if attachedSheet == nil, event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command {
+            switch event.charactersIgnoringModifiers {
+            case ",": openSettings?(); return true
+            case "q": quitDashboard?(); return true
+            default: break
+            }
+        }
+        return super.performKeyEquivalent(with: event)
+    }
+}
+
 final class ControlsWindow: NSWindowController, NSWindowDelegate {
     enum Destination: Int { case accessories, settings }
     private let accessoriesPage = DashboardPage()
@@ -34,11 +52,15 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
         onPreferencesChange = onChange
         notifications = NotificationControls(target: target, enable: enable, test: test, alerts: alerts, onAlertsChange: onAlertsChange, readSettings: notificationSettingsReader)
         general = GeneralControls(target: target, updates: updates, loginSettings: loginSettings, onLoginChange: onLoginChange)
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 430),
+        let window = DashboardWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 430),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = "Magic Charger"
         window.isReleasedWhenClosed = false
         super.init(window: window)
+        window.openSettings = { [weak self] in self?.show(.settings) }
+        window.quitDashboard = { [weak target] in
+            if let target { NSApp.sendAction(quit, to: target, from: nil) }
+        }
         help.onLayoutChange = { [weak self] in self?.resizeForContent() }
         notifications.onLayoutChange = { [weak self] in self?.resizeForContent() }
         window.center()
