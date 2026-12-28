@@ -22,12 +22,14 @@ final class GeneralControls: NSObject {
     private let releaseAction = NSButton(title: "", target: nil, action: nil)
     private var availability: AppUpdateAvailability?
     private var openActiveUpdate: (() -> Void)?
-    private let loginToggle = NSButton(checkboxWithTitle: "Launch at Login", target: nil, action: nil)
+    private let loginToggle = NSSwitch()
     private let loginHint = NSTextField(wrappingLabelWithString: "")
     private let loginSettingsButton: NSButton
     private let cancelLoginButton = NSButton(title: "Cancel Login Request", target: nil, action: nil)
     private let updatesButton: NSButton
-    private let automaticChecks = NSButton(checkboxWithTitle: "Automatically check for updates", target: nil, action: nil)
+    private let automaticChecks = NSSwitch()
+    private let automaticRow: NSStackView
+    private let loginActions: NSStackView
     private let updateFeedback = NSTextField(wrappingLabelWithString: "")
     private let onLoginChange: (Bool) -> Void
 
@@ -37,33 +39,69 @@ final class GeneralControls: NSObject {
         loginSettingsButton = NSButton(title: "Open Login Items…", target: target, action: loginSettings)
         let generalTitle = DashboardStyle.title("General")
         loginToggle.setAccessibilityHelp("Start Magic Charger automatically when you sign in. Off until you enable it.")
-        loginHint.font = .systemFont(ofSize: 11); loginHint.textColor = .secondaryLabelColor
-        loginSettingsButton.bezelStyle = .inline; loginSettingsButton.isHidden = true
+        loginHint.font = .systemFont(ofSize: 13); loginHint.textColor = .secondaryLabelColor
+        loginSettingsButton.bezelStyle = .push; loginSettingsButton.isHidden = true
         loginSettingsButton.setAccessibilityHelp("Open macOS Login Items settings to approve Magic Charger.")
-        cancelLoginButton.bezelStyle = .inline; cancelLoginButton.isHidden = true
+        cancelLoginButton.bezelStyle = .push; cancelLoginButton.isHidden = true
         cancelLoginButton.setAccessibilityHelp("Remove the pending login item registration.")
         updatesButton = NSButton(title: "View Releases…", target: target, action: updates)
         updatesButton.keyEquivalent = "u"; updatesButton.keyEquivalentModifierMask = .command
         updatesButton.setAccessibilityHelp("Open the official Magic Charger releases page in your browser.")
+        loginToggle.setAccessibilityLabel("Launch at Login")
+        automaticChecks.setAccessibilityLabel("Automatically check for updates")
+        func rowLabel(_ title: String) -> NSTextField {
+            let label = NSTextField(wrappingLabelWithString: title)
+            label.font = .systemFont(ofSize: 14)
+            label.setAccessibilityElement(false)
+            return label
+        }
+        let loginRow = DashboardStyle.settingRow(label: rowLabel("Launch at Login"), controls: [loginToggle])
+        automaticRow = DashboardStyle.settingRow(label: rowLabel("Automatic update checks"), controls: [automaticChecks])
+        automaticRow.isHidden = true
+        let approveRow = DashboardStyle.settingRow(label: NSView(), controls: [loginSettingsButton])
+        let cancelRow = DashboardStyle.settingRow(label: NSView(), controls: [cancelLoginButton])
+        loginActions = NSStackView(views: [approveRow, cancelRow])
+        loginActions.orientation = .vertical
+        loginActions.alignment = .leading
+        loginActions.spacing = DashboardStyle.rowGap
+        approveRow.widthAnchor.constraint(equalTo: loginActions.widthAnchor).isActive = true
+        cancelRow.widthAnchor.constraint(equalTo: loginActions.widthAnchor).isActive = true
+        loginActions.isHidden = true
+        let checkRow = DashboardStyle.settingRow(label: rowLabel("Updates"), controls: [updatesButton])
         automaticChecks.isHidden = true
-        updateFeedback.font = .systemFont(ofSize: 11); updateFeedback.textColor = .secondaryLabelColor; updateFeedback.isHidden = true
-        view = NSStackView(views: [generalTitle, loginToggle, loginHint, loginSettingsButton, cancelLoginButton, automaticChecks, updatesButton, updateFeedback]); view.orientation = .vertical; view.alignment = .leading; view.spacing = 7
+        for toggle in [loginToggle, automaticChecks] {
+            toggle.controlSize = .regular
+        }
+        for button in [loginSettingsButton, cancelLoginButton, updatesButton] {
+            button.controlSize = .regular
+            button.font = .systemFont(ofSize: 13, weight: .medium)
+        }
+        updateFeedback.font = .systemFont(ofSize: 13); updateFeedback.textColor = .secondaryLabelColor; updateFeedback.isHidden = true
+        view = NSStackView(views: [generalTitle, loginRow, loginHint, loginActions, automaticRow, checkRow, updateFeedback]); view.orientation = .vertical; view.alignment = .leading; view.spacing = DashboardStyle.rowGap
         super.init()
         loginHint.isHidden = true
-        view.setCustomSpacing(10, after: generalTitle)
+        view.setCustomSpacing(DashboardStyle.headingGap, after: generalTitle)
+        view.setCustomSpacing(DashboardStyle.headingGap, after: loginHint)
+        view.setCustomSpacing(DashboardStyle.headingGap, after: loginActions)
         loginToggle.target = self; loginToggle.action = #selector(changeLogin(_:))
         cancelLoginButton.target = self; cancelLoginButton.action = #selector(cancelLogin)
-        loginHint.widthAnchor.constraint(equalTo: view.widthAnchor).isActive = true
-        updateFeedback.widthAnchor.constraint(equalTo: view.widthAnchor).isActive = true
+        for row in [loginRow, loginHint, loginActions, automaticRow, checkRow, updateFeedback] {
+            row.widthAnchor.constraint(equalTo: view.widthAnchor).isActive = true
+        }
     }
 
     func updateLogin(status: SMAppService.Status, feedback: String = "") {
         let viewState = LoginItemViewState(status)
-        loginToggle.allowsMixedState = viewState.needsApproval
-        loginToggle.state = viewState.toggle
+        // NSSwitch is binary: approval is not an enabled login item.
+        // Preserve the model’s pending state through disabled, explanatory UI.
+        loginToggle.state = viewState.needsApproval ? .off : viewState.toggle
+        loginToggle.setAccessibilityHelp(viewState.needsApproval
+            ? "Pending approval in macOS Login Items."
+            : "Start Magic Charger automatically when you sign in.")
         loginToggle.isEnabled = viewState.canToggle
         loginSettingsButton.isHidden = !viewState.needsApproval
         cancelLoginButton.isHidden = !viewState.needsApproval
+        loginActions.isHidden = !viewState.needsApproval
         switch status {
         case .enabled: loginHint.stringValue = ""
         case .notRegistered: loginHint.stringValue = ""
@@ -86,6 +124,7 @@ final class GeneralControls: NSObject {
         updatesButton.bind(.enabled, to: controller.updater, withKeyPath: #keyPath(SPUUpdater.canCheckForUpdates), options: nil)
         automaticChecks.bind(.value, to: controller.updater, withKeyPath: #keyPath(SPUUpdater.automaticallyChecksForUpdates), options: nil)
         automaticChecks.isHidden = false
+        automaticRow.isHidden = false
     }
 
     private func buildAvailabilityStrip() -> NSView {
@@ -102,14 +141,10 @@ final class GeneralControls: NSObject {
         releaseAction.target = self
         releaseAction.action = #selector(openUpdate)
         releaseAction.bezelStyle = .rounded
-        releaseAction.bezelColor = .controlAccentColor
+        releaseAction.controlSize = .large
+        releaseAction.font = .systemFont(ofSize: 13, weight: .medium)
         releaseAction.setContentCompressionResistancePriority(.required, for: .horizontal)
-        let row = NSStackView(views: [labels, NSView(), releaseAction])
-        row.orientation = .horizontal
-        row.alignment = .centerY
-        row.spacing = 8
-
-        let strip = DashboardStyle.group([row])
+        let strip = DashboardStyle.settingRow(label: labels, controls: [releaseAction])
         strip.isHidden = true
         return strip
     }
@@ -134,6 +169,6 @@ final class GeneralControls: NSObject {
         updateFeedback.isHidden = message.isEmpty
     }
 
-    @objc private func changeLogin(_ sender: NSButton) { onLoginChange(sender.state == .on) }
+    @objc private func changeLogin(_ sender: NSSwitch) { onLoginChange(sender.state == .on) }
     @objc private func cancelLogin() { onLoginChange(false) }
 }

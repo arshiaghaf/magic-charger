@@ -36,25 +36,32 @@ final class ControlsWindowTests: XCTestCase {
         var requests: [Bool] = []
         let controls = GeneralControls(target: NSApplication.shared, updates: #selector(NSApplication.terminate(_:)),
             loginSettings: #selector(NSApplication.terminate(_:)), onLoginChange: { requests.append($0) })
-        let buttons = controls.view.arrangedSubviews.compactMap { $0 as? NSButton }
-        let toggle = try XCTUnwrap(buttons.first { $0.title == "Launch at Login" })
+        func descendants(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(descendants) }
+        let all = descendants(controls.view)
+        let buttons = all.compactMap { $0 as? NSButton }
+        let toggle = try XCTUnwrap(all.compactMap { $0 as? NSSwitch }.first { $0.accessibilityLabel() == "Launch at Login" })
+        func change(_ state: NSControl.StateValue) {
+            toggle.state = state
+            XCTAssertTrue(toggle.sendAction(toggle.action, to: toggle.target))
+        }
         let cancel = try XCTUnwrap(buttons.first { $0.title == "Cancel Login Request" })
 
         controls.updateLogin(status: .notRegistered)
-        toggle.performClick(nil)
+        change(.on)
         XCTAssertEqual(requests, [true])
         controls.updateLogin(status: .enabled)
-        toggle.performClick(nil)
+        change(.off)
         XCTAssertEqual(requests, [true, false])
 
         controls.updateLogin(status: .requiresApproval)
-        XCTAssertEqual(toggle.state, .mixed)
+        XCTAssertEqual(toggle.state, .off)
+        XCTAssertTrue(toggle.accessibilityHelp()?.contains("Pending approval") == true)
         XCTAssertFalse(toggle.isEnabled)
         XCTAssertFalse(cancel.isHidden)
         cancel.performClick(nil)
         controls.updateLogin(status: .notFound)
         XCTAssertTrue(cancel.isHidden)
-        toggle.performClick(nil)
+        change(.on)
         XCTAssertEqual(requests, [true, false, false, true])
     }
 
@@ -104,13 +111,14 @@ final class ControlsWindowTests: XCTestCase {
         }
         let all = descendants(try XCTUnwrap(window.contentView))
         XCTAssertEqual(all.compactMap { $0 as? NSTextField }.first { $0.stringValue == "79%" }?.accessibilityLabel(), "79 percent")
-        let buttonTitles = Set(all.compactMap { $0 as? NSButton }.map(\.title))
+        let buttonTitles = Set(all.compactMap { $0 as? NSButton }.map(\.title) + all.compactMap { ($0 as? NSSwitch)?.accessibilityLabel() })
         XCTAssertTrue(buttonTitles.isSuperset(of: ["Send Test", "Quit Magic Charger", "Launch at Login", "Device icon", "Percentage", "Status emoji"]))
         window.close()
     }
     func testHelpIsOptionalInlineAndDoesNotOpenAWindowOrRequestPermission() throws {
         let help = HelpControls()
-        let button = try XCTUnwrap(help.view.arrangedSubviews.first as? NSButton)
+        let disclosure = try XCTUnwrap(help.view.arrangedSubviews.first as? NSStackView)
+        let button = try XCTUnwrap(disclosure.arrangedSubviews.compactMap { $0 as? NSButton }.first { $0.accessibilityLabel() == "Help" })
         let explanation = try XCTUnwrap(help.view.arrangedSubviews.last as? NSStackView)
         let copy = explanation.arrangedSubviews.compactMap { ($0 as? NSStackView)?.arrangedSubviews.last as? NSTextField }.map(\.stringValue).joined(separator: " ")
         var layouts = 0

@@ -22,13 +22,13 @@ final class DashboardPage: NSScrollView {
         documentView = document
         stack.orientation = .vertical
         stack.alignment = .leading
-        stack.spacing = 20
+        stack.spacing = DashboardStyle.sectionGap
         stack.translatesAutoresizingMaskIntoConstraints = false
         document.addSubview(stack)
         topInset = stack.topAnchor.constraint(equalTo: document.topAnchor, constant: 16)
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: document.leadingAnchor, constant: 20),
-            stack.trailingAnchor.constraint(equalTo: document.trailingAnchor, constant: -20),
+            stack.leadingAnchor.constraint(equalTo: document.leadingAnchor, constant: DashboardStyle.outerInset),
+            stack.trailingAnchor.constraint(equalTo: document.trailingAnchor, constant: -DashboardStyle.outerInset),
             topInset
         ])
     }
@@ -65,47 +65,41 @@ final class DashboardPage: NSScrollView {
 }
 
 enum DashboardStyle {
+    // Common redlines: every full-width section starts at outerInset and
+    // finishes at width - outerInset; row labels fill the leading column.
+    static let outerInset: CGFloat = 26
+    static let columnGap: CGFloat = 12
+    static let sectionGap: CGFloat = 18
+    static let rowHeight: CGFloat = 34
+    static let rowGap: CGFloat = 2
+    static let headingGap: CGFloat = 8
+    static let trailingControlWidth: CGFloat = 54
+
+    static func settingRow(label: NSView, controls: [NSView]) -> NSStackView {
+        label.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        for control in controls {
+            control.setContentHuggingPriority(.required, for: .horizontal)
+            control.setContentCompressionResistancePriority(.required, for: .horizontal)
+        }
+        let row = NSStackView(views: [label] + controls)
+        row.orientation = .horizontal
+        row.alignment = .centerY
+        row.distribution = .fill
+        row.spacing = columnGap
+        row.heightAnchor.constraint(greaterThanOrEqualToConstant: rowHeight).isActive = true
+        return row
+    }
+
+    static func settingLabel(_ title: String) -> NSTextField {
+        NSTextField(wrappingLabelWithString: title)
+    }
+
     static let initialContentRect = NSRect(x: 0, y: 0, width: 500, height: 370)
 
     static func title(_ string: String) -> NSTextField {
         let label = NSTextField(labelWithString: string)
-        label.font = .preferredFont(forTextStyle: .headline)
+        label.font = .systemFont(ofSize: 15, weight: .semibold)
         return label
-    }
-
-    /// A system-colored surface; place sibling sections in one group, rather
-    /// than wrapping each control or subsection in another card.
-    static func group(_ sections: [NSView]) -> NSBox {
-        let box = NSBox()
-        box.boxType = .custom
-        box.titlePosition = .noTitle
-        box.cornerRadius = 10
-        box.borderColor = .separatorColor
-        box.borderWidth = 0.5
-        box.fillColor = .controlBackgroundColor
-        box.contentViewMargins = .zero
-        let stack = NSStackView()
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = 14
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        for (index, section) in sections.enumerated() {
-            if index > 0 {
-                let line = NSBox()
-                line.boxType = .separator
-                line.setAccessibilityHidden(true)
-                stack.addArrangedSubview(line)
-                line.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
-            }
-            stack.addArrangedSubview(section)
-            section.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
-        }
-        let host = box.contentView!
-        host.addSubview(stack)
-        NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 15), stack.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -15),
-            stack.topAnchor.constraint(equalTo: box.topAnchor, constant: 14), stack.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -14)
-        ])
-        return box
     }
 }

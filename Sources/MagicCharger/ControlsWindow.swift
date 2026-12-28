@@ -20,10 +20,13 @@ private final class DashboardWindow: NSWindow {
     }
 }
 
-final class ControlsWindow: NSWindowController, NSWindowDelegate {
+final class ControlsWindow: NSWindowController, NSWindowDelegate, NSToolbarDelegate {
     enum Destination: Int { case accessories, settings }
     private let accessoriesPage = DashboardPage()
     private let settingsPage = DashboardPage()
+    private static let navigationIdentifier = NSToolbarItem.Identifier("dashboard.navigation")
+    private var navigationItem: NSToolbarItemGroup?
+    private let header = NSStackView()
     private let destinationControl = NSSegmentedControl(labels: ["Accessories", "Settings"], trackingMode: .selectOne, target: nil, action: nil)
     private let menuChoices = NSStackView()
     private let footer = NSStackView()
@@ -32,9 +35,9 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
     let notifications: NotificationControls
     private let help = HelpControls()
     private let general: GeneralControls
-    private let glyphToggle = NSButton(checkboxWithTitle: "Device icon", target: nil, action: nil)
-    private let percentToggle = NSButton(checkboxWithTitle: "Percentage", target: nil, action: nil)
-    private let emojiToggle = NSButton(checkboxWithTitle: "Status emoji", target: nil, action: nil)
+    private let glyphToggle = NSSwitch()
+    private let percentToggle = NSSwitch()
+    private let emojiToggle = NSSwitch()
     private let preferenceHint = NSTextField(wrappingLabelWithString: "Keep at least one item visible.")
     private let onPreferencesChange: (MenuBarPreferences) -> Void
     private var diagnostic = ""
@@ -70,32 +73,49 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
         destinationControl.action = #selector(selectDestination)
         destinationControl.selectedSegment = Destination.accessories.rawValue
         destinationControl.segmentStyle = .rounded
+        destinationControl.controlSize = .large
         destinationControl.setAccessibilityLabel("Dashboard section")
 
         glyphToggle.state = preferences.deviceGlyph ? .on : .off
         percentToggle.state = preferences.percentage ? .on : .off
         emojiToggle.state = preferences.statusEmoji ? .on : .off
-        for toggle in [glyphToggle, percentToggle, emojiToggle] {
+        menuChoices.orientation = .vertical
+        menuChoices.alignment = .leading
+        menuChoices.spacing = DashboardStyle.rowGap
+        for (title, toggle) in [("Device icon", glyphToggle), ("Percentage", percentToggle), ("Status emoji", emojiToggle)] {
             toggle.target = self; toggle.action = #selector(changePreferences(_:))
-            menuChoices.addArrangedSubview(toggle)
+            toggle.setAccessibilityLabel(title)
+            let label = DashboardStyle.settingLabel(title)
+            label.setAccessibilityHidden(true)
+            let row = DashboardStyle.settingRow(label: label, controls: [toggle])
+            menuChoices.addArrangedSubview(row)
+            row.widthAnchor.constraint(equalTo: menuChoices.widthAnchor).isActive = true
         }
-        menuChoices.alignment = .firstBaseline
-        menuChoices.spacing = 12
         preferenceHint.textColor = .secondaryLabelColor
         preferenceHint.isHidden = true
         let menuOptions = NSStackView(views: [DashboardStyle.title("Menu Bar"), menuChoices, preferenceHint])
-        menuOptions.orientation = .vertical; menuOptions.alignment = .leading; menuOptions.spacing = 8
-        settingsPage.append(DashboardStyle.group([menuOptions, notifications.view, general.view]))
+        menuOptions.orientation = .vertical; menuOptions.alignment = .leading; menuOptions.spacing = DashboardStyle.headingGap
+        menuChoices.widthAnchor.constraint(equalTo: menuOptions.widthAnchor).isActive = true
+        preferenceHint.widthAnchor.constraint(equalTo: menuOptions.widthAnchor).isActive = true
+        for (index, section) in [menuOptions, notifications.view, general.view].enumerated() {
+            if index != 0 {
+                let divider = NSBox()
+                divider.boxType = .separator
+                divider.setAccessibilityHidden(true)
+                settingsPage.append(divider)
+            }
+            settingsPage.append(section)
+        }
         settingsPage.append(help.view)
         footer.alignment = .firstBaseline
-        footer.spacing = 12
+        footer.spacing = DashboardStyle.columnGap
+        footer.addArrangedSubview(footerSpacer)
         for (title, selector) in [("Technical Details…", #selector(showDetails)), ("About", #selector(showAbout))] {
             let button = NSButton(title: title, target: self, action: selector)
             button.bezelStyle = .inline
             footer.addArrangedSubview(button)
         }
         footerSpacer.setContentHuggingPriority(.init(1), for: .horizontal)
-        footer.addArrangedSubview(footerSpacer)
         let quitButton = NSButton(title: "Quit Magic Charger", target: target, action: quit)
         quitButton.bezelStyle = .inline
         quitButton.keyEquivalent = "q"; quitButton.keyEquivalentModifierMask = .command
@@ -104,12 +124,26 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
         accessoriesPage.append(devices.view)
 
         let updateStrip = general.availableUpdateView
-        let header = NSStackView(views: [destinationControl, updateStrip])
+        if #available(macOS 26, *) {
+            let navigation = NSToolbar(identifier: "dashboard.toolbar")
+            navigation.delegate = self
+            navigation.allowsUserCustomization = false
+            navigation.allowsDisplayModeCustomization = false
+            navigation.displayMode = .iconOnly
+            navigation.centeredItemIdentifiers = [Self.navigationIdentifier]
+            window.titleVisibility = .hidden
+            window.toolbarStyle = .unified
+            window.toolbar = navigation
+        } else {
+            header.addArrangedSubview(destinationControl)
+        }
+        header.addArrangedSubview(updateStrip)
+        header.isHidden = navigationItem != nil && updateStrip.isHidden
         header.spacing = 10
         header.setContentHuggingPriority(.required, for: .vertical)
-        updateStrip.widthAnchor.constraint(equalTo: header.widthAnchor, constant: -40).isActive = true
+        updateStrip.widthAnchor.constraint(equalTo: header.widthAnchor, constant: -2 * DashboardStyle.outerInset).isActive = true
         header.orientation = .vertical; header.alignment = .centerX
-        header.edgeInsets = NSEdgeInsets(top: 8, left: 20, bottom: 6, right: 20)
+        header.edgeInsets = NSEdgeInsets(top: 10, left: DashboardStyle.outerInset, bottom: 8, right: DashboardStyle.outerInset)
         let pages = NSView()
         for page in [accessoriesPage, settingsPage] {
             page.translatesAutoresizingMaskIntoConstraints = false
@@ -150,7 +184,12 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
         resizeForContent()
     }
 
-    func updateAvailability(_ availability: AppUpdateAvailability?) { general.updateAvailability(availability) }
+    func updateAvailability(_ availability: AppUpdateAvailability?) {
+        // Reveal the header before General's layout callback measures the
+        // update strip; otherwise it has no space until the next poll.
+        if navigationItem != nil { header.isHidden = availability == nil }
+        general.updateAvailability(availability)
+    }
 
     func configureUpdates(_ controller: SPUStandardUpdaterController) {
         general.configureUpdates(controller)
@@ -167,6 +206,28 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
     }
 
     func windowDidBecomeKey(_ notification: Notification) { notifications.refreshSettings() }
+    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [Self.navigationIdentifier] }
+    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [Self.navigationIdentifier] }
+
+    func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier identifier: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
+        guard identifier == Self.navigationIdentifier else { return nil }
+        if let navigationItem { return navigationItem }
+        let item = NSToolbarItemGroup(itemIdentifier: identifier, titles: ["Accessories", "Settings"],
+            selectionMode: .selectOne, labels: nil, target: self, action: #selector(selectToolbarDestination(_:)))
+        item.label = "Dashboard section"
+        item.paletteLabel = "Dashboard section"
+        item.autovalidates = false
+        item.controlRepresentation = .expanded
+        item.selectedIndex = Destination.accessories.rawValue
+        navigationItem = item
+        return item
+    }
+
+    @objc private func selectToolbarDestination(_ sender: NSToolbarItemGroup) {
+        guard let destination = Destination(rawValue: sender.selectedIndex) else { return }
+        show(destination)
+    }
+
     @objc private func selectDestination() {
         guard let destination = Destination(rawValue: destinationControl.selectedSegment) else { return }
         show(destination)
@@ -175,9 +236,10 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
     func show(_ destination: Destination) {
         let oldPage = destination == .settings ? accessoriesPage : settingsPage
         if let responder = window?.firstResponder as? NSView, responder.isDescendant(of: oldPage) {
-            window?.makeFirstResponder(destinationControl)
+            window?.makeFirstResponder(navigationItem?.view ?? destinationControl)
         }
         destinationControl.selectedSegment = destination.rawValue
+        navigationItem?.selectedIndex = destination.rawValue
         accessoriesPage.isHidden = destination != .accessories
         settingsPage.isHidden = destination != .settings
         resizeForContent()
@@ -205,11 +267,7 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
             let frame = window.constrainFrameRect(window.frame, to: screen)
             if frame != window.frame { window.setFrame(frame, display: false) }
         }
-        let available = size.width - 86
-        let horizontal = menuChoices.arrangedSubviews.reduce(CGFloat(24)) { $0 + $1.fittingSize.width } <= available
-        menuChoices.orientation = horizontal ? .horizontal : .vertical
-        menuChoices.alignment = horizontal ? .firstBaseline : .leading
-        menuChoices.spacing = horizontal ? 12 : 6
+        devices.updateLayout(availableWidth: size.width - 2 * DashboardStyle.outerInset)
         let actionsFit = footer.arrangedSubviews.compactMap { $0 as? NSButton }.reduce(CGFloat(36)) { $0 + $1.fittingSize.width } <= size.width - 56
         footerSpacer.isHidden = !actionsFit
         footer.orientation = actionsFit ? .horizontal : .vertical
@@ -228,7 +286,7 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
         ])
     }
 
-    @objc private func changePreferences(_ sender: NSButton) {
+    @objc private func changePreferences(_ sender: NSSwitch) {
         let preferences = MenuBarPreferences(deviceGlyph: glyphToggle.state == .on, percentage: percentToggle.state == .on, statusEmoji: emojiToggle.state == .on)
         guard preferences.isValid else { sender.state = .on; preferenceHint.isHidden = false; resizeForContent(); return }
         if !preferenceHint.isHidden {

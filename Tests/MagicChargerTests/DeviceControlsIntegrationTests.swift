@@ -143,7 +143,7 @@ final class DeviceControlsIntegrationTests: XCTestCase {
         controller.updateLogin(status: .requiresApproval)
         let window = try XCTUnwrap(controller.window), content = try XCTUnwrap(window.contentView)
         controller.show(.settings)
-        let help = try XCTUnwrap(descendants(content).compactMap { $0 as? NSButton }.first { $0.title == "Help" })
+        let help = try XCTUnwrap(descendants(content).compactMap { $0 as? NSButton }.first { $0.accessibilityLabel() == "Help" })
         help.performClick(nil)
         for control in descendants(content).compactMap({ $0 as? NSControl }) { control.font = .systemFont(ofSize: 22) }
 

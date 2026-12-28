@@ -38,8 +38,8 @@ final class ControlsLayoutTests: XCTestCase {
                 XCTAssertLessThanOrEqual(field.cell!.cellSize(forBounds: field.bounds).height, field.bounds.height + 1, "\(field.stringValue)")
             }
         }
-        let buttons = descendants(document).compactMap { $0 as? NSButton }
-        let first = try XCTUnwrap(buttons.first { $0.title == "Device icon" })
+        let switches = descendants(document).compactMap { $0 as? NSSwitch }
+        let first = try XCTUnwrap(switches.first { $0.accessibilityLabel() == "Device icon" })
         var keyView: NSView? = first
         var keyTitles: [String] = []
         var visited = Set<ObjectIdentifier>()

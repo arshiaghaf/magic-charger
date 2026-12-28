@@ -14,6 +14,7 @@ final class DeviceCards {
     private let announce: (String) -> Void
     private let isActive: (NSView) -> Bool
     private var hasUpdated = false
+    private var compact = false
     var showsEmptyState: Bool { hasUpdated && orderedIDs.isEmpty && lastCollectionMessage == nil }
 
     init(announce: @escaping (String) -> Void = { message in
@@ -24,7 +25,7 @@ final class DeviceCards {
         self.announce = announce
         self.onMuteChange = onMuteChange
         self.isActive = isActive
-        view.orientation = .vertical; view.alignment = .leading; view.spacing = 10
+        view.orientation = .vertical; view.alignment = .leading; view.spacing = 14
         let icon = NSImageView(image: NSImage(systemSymbolName: "keyboard", accessibilityDescription: nil) ?? NSImage())
         icon.symbolConfiguration = .init(pointSize: 36, weight: .light)
         icon.contentTintColor = .secondaryLabelColor
@@ -43,6 +44,13 @@ final class DeviceCards {
         collectionNotice.widthAnchor.constraint(equalTo: view.widthAnchor).isActive = true
         view.addArrangedSubview(empty)
         empty.widthAnchor.constraint(equalTo: view.widthAnchor).isActive = true
+    }
+
+    func updateLayout(availableWidth: CGFloat) {
+        let compact = availableWidth < 360
+        guard self.compact != compact else { return }
+        self.compact = compact
+        for card in cards.values { card.setCompact(compact) }
     }
 
     /// Returns whether the window needs a new fitting size and keyboard loop.
@@ -74,6 +82,7 @@ final class DeviceCards {
         for reading in additions {
             needsLayout = true
             let card = DeviceCard(reading, muted: settings?.isMuted(reading.id), onMuteChange: onMuteChange)
+            card.setCompact(compact)
             card.onLayoutChange = { [weak self] in self?.onLayoutChange?() }
             cards[reading.id] = card; orderedIDs.append(reading.id)
             view.addArrangedSubview(card.view)
@@ -115,48 +124,54 @@ private final class DeviceCard: NSObject {
         id = reading.id; self.onMuteChange = onMuteChange
         super.init()
         view.identifier = .init("accessory-card")
-        view.boxType = .custom; view.cornerRadius = 10; view.borderWidth = 0.5; view.borderColor = .separatorColor
-        view.fillColor = .controlBackgroundColor; view.contentViewMargins = .zero
+        view.boxType = .custom; view.cornerRadius = 10; view.borderWidth = 0; view.borderColor = .separatorColor
+        view.fillColor = .clear; view.contentViewMargins = .zero
         image.setAccessibilityHidden(true)
         image.cell?.setAccessibilityHidden(true)
         image.contentTintColor = .secondaryLabelColor; image.imageScaling = .scaleProportionallyDown
         image.widthAnchor.constraint(equalToConstant: 32).isActive = true
-        image.heightAnchor.constraint(equalToConstant: 30).isActive = true
-        name.font = .preferredFont(forTextStyle: .headline)
+        image.heightAnchor.constraint(equalToConstant: 40).isActive = true
+        name.font = .systemFont(ofSize: 15, weight: .semibold)
         state.font = .preferredFont(forTextStyle: .body); state.textColor = .secondaryLabelColor
         let labels = NSStackView(views: [name, state])
         labels.orientation = .vertical; labels.alignment = .leading; labels.spacing = 4
         labels.setContentHuggingPriority(.defaultLow, for: .horizontal)
         name.widthAnchor.constraint(equalTo: labels.widthAnchor).isActive = true
         state.widthAnchor.constraint(equalTo: labels.widthAnchor).isActive = true
-        percent.font = .monospacedDigitSystemFont(ofSize: 21, weight: .medium); percent.alignment = .right
+        percent.font = .monospacedDigitSystemFont(ofSize: 30, weight: .medium); percent.alignment = .right
         percent.setContentHuggingPriority(.required, for: .horizontal)
         percent.setContentCompressionResistancePriority(.required, for: .horizontal)
         for view in [image, labels, percent] { row.addArrangedSubview(view) }
         row.distribution = .fill
-        row.spacing = 14; row.alignment = .centerY; row.translatesAutoresizingMaskIntoConstraints = false
+        row.spacing = DashboardStyle.columnGap; row.alignment = .centerY; row.translatesAutoresizingMaskIntoConstraints = false
         mute.setButtonType(.toggle)
         mute.bezelStyle = .accessoryBarAction
         mute.imagePosition = .imageOnly
         mute.image = NSImage(systemSymbolName: "bell", accessibilityDescription: nil)
         mute.alternateImage = NSImage(systemSymbolName: "bell.slash", accessibilityDescription: nil)
         mute.target = self; mute.action = #selector(changeMute)
+        mute.widthAnchor.constraint(equalToConstant: DashboardStyle.trailingControlWidth).isActive = true
         mute.setContentHuggingPriority(.required, for: .horizontal)
         mute.setContentCompressionResistancePriority(.required, for: .horizontal)
         muteHint.font = .preferredFont(forTextStyle: .body); muteHint.textColor = .secondaryLabelColor
         meter.setAccessibilityElement(false); meter.setAccessibilityHidden(true)
         content.addArrangedSubview(row); content.addArrangedSubview(meter)
         meter.widthAnchor.constraint(equalTo: content.widthAnchor).isActive = true
-        meter.heightAnchor.constraint(equalToConstant: 4).isActive = true
-        content.orientation = .vertical; content.alignment = .leading; content.spacing = 10; content.translatesAutoresizingMaskIntoConstraints = false
+        meter.heightAnchor.constraint(equalToConstant: 5).isActive = true
+        content.orientation = .vertical; content.alignment = .leading; content.spacing = 12; content.translatesAutoresizingMaskIntoConstraints = false
         row.widthAnchor.constraint(equalTo: content.widthAnchor).isActive = true
         view.contentView!.addSubview(content)
         NSLayoutConstraint.activate([
-            content.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 14), content.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -14),
-            content.topAnchor.constraint(equalTo: view.topAnchor, constant: 13), content.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -13),
+            content.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 0), content.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: 0),
+            content.topAnchor.constraint(equalTo: view.topAnchor, constant: 10), content.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -10),
             view.heightAnchor.constraint(greaterThanOrEqualToConstant: 68)
         ])
         update(reading, muted: muted)
+    }
+
+    func setCompact(_ compact: Bool) {
+        name.font = .systemFont(ofSize: compact ? 14 : 15, weight: .semibold)
+        percent.font = .monospacedDigitSystemFont(ofSize: compact ? 23 : 30, weight: .medium)
     }
 
     @objc private func changeMute() {
@@ -194,7 +209,7 @@ private final class DeviceCard: NSObject {
         if name.stringValue != reading.name { name.stringValue = reading.name; needsLayout = true }
         if lastSymbol != reading.symbol {
             image.image = NSImage(systemSymbolName: reading.symbol, accessibilityDescription: nil)?
-                .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 26, weight: .regular))
+                .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 28, weight: .light))
             lastSymbol = reading.symbol
         }
         let status: String
@@ -228,7 +243,7 @@ private final class BatteryMeter: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         guard let percentage, !bounds.isEmpty else { return }
-        let track = NSBezierPath(roundedRect: bounds, xRadius: 2, yRadius: 2)
+        let track = NSBezierPath(roundedRect: bounds, xRadius: 2.5, yRadius: 2.5)
         NSColor.quaternaryLabelColor.setFill(); track.fill()
         track.addClip()
         let fraction = CGFloat(min(100, max(0, percentage))) / 100
@@ -236,6 +251,6 @@ private final class BatteryMeter: NSView {
         let origin = userInterfaceLayoutDirection == .rightToLeft ? bounds.maxX - width : bounds.minX
         let fill = NSRect(x: origin, y: bounds.minY, width: width, height: bounds.height)
         (charging ? NSColor.systemGreen : .secondaryLabelColor).setFill()
-        NSBezierPath(roundedRect: fill, xRadius: 2, yRadius: 2).fill()
+        NSBezierPath(roundedRect: fill, xRadius: 2.5, yRadius: 2.5).fill()
     }
 }

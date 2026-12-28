@@ -107,62 +107,62 @@ final class NotificationControls: NSObject {
         enableButton.setAccessibilityHelp("Request notification permission or open notification settings in macOS.")
         testButton.setAccessibilityHelp("Send one test notification without changing charging data.")
 
-        let heading = NSTextField(labelWithString: "Notifications")
-        heading.font = .preferredFont(forTextStyle: .headline)
+        let heading = DashboardStyle.title("Notifications")
         let options = NSStackView()
         options.orientation = .vertical
         options.alignment = .leading
-        options.spacing = 0
+        options.spacing = DashboardStyle.rowGap
         for kind in AlertKind.allCases {
             let toggle = NSSwitch()
-            toggle.controlSize = .small
+            toggle.controlSize = .regular
             toggle.state = alerts.allows(kind) ? .on : .off
             toggle.setAccessibilityLabel(kind.title)
             alertToggles[kind] = toggle
 
             let label = NSTextField(wrappingLabelWithString: kind.label)
-            label.font = .preferredFont(forTextStyle: .body)
+            label.font = .systemFont(ofSize: 14)
             label.setAccessibilityElement(false) // The switch includes the label and threshold.
-            let spacer = NSView()
-            spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
-            let row = NSStackView(views: [label, spacer])
-            row.orientation = .horizontal
-            row.alignment = .centerY
-            row.spacing = 8
+            var controls: [NSView] = []
             if let threshold = kind.threshold {
                 let value = NSTextField(labelWithString: "\(threshold)%")
-                value.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+                value.font = .monospacedDigitSystemFont(ofSize: 14, weight: .regular)
                 value.textColor = .secondaryLabelColor
                 value.setAccessibilityElement(false)
-                row.addArrangedSubview(value)
+                value.alignment = .right
+                value.widthAnchor.constraint(greaterThanOrEqualToConstant: DashboardStyle.trailingControlWidth).isActive = true
+                controls.append(value)
             }
-            row.addArrangedSubview(toggle)
+            controls.append(toggle)
+            let row = DashboardStyle.settingRow(label: label, controls: controls)
             options.addArrangedSubview(row)
             row.widthAnchor.constraint(equalTo: options.widthAnchor).isActive = true
-            row.heightAnchor.constraint(greaterThanOrEqualToConstant: 29).isActive = true
         }
         options.setAccessibilityElement(true)
         options.setAccessibilityRole(.group)
         options.setAccessibilityLabel("Charging alerts")
 
-        let actions = NSStackView(views: [enableButton, testButton])
-        actions.orientation = .horizontal
-        actions.alignment = .firstBaseline
-        actions.spacing = 8
+        for button in [enableButton, testButton] {
+            button.controlSize = .regular
+            button.font = .systemFont(ofSize: 13, weight: .medium)
+            button.setContentCompressionResistancePriority(.required, for: .horizontal)
+        }
+        let actions = DashboardStyle.settingRow(label: NSView(), controls: [enableButton, testButton])
         for field in [notificationLabel, feedback] {
-            field.font = .preferredFont(forTextStyle: .subheadline)
+            field.font = .systemFont(ofSize: 13)
             field.textColor = .secondaryLabelColor
         }
         feedback.isHidden = true
         view = NSStackView(views: [heading, options, notificationLabel, actions, feedback])
         view.orientation = .vertical
         view.alignment = .leading
-        view.spacing = 7
-        view.setCustomSpacing(12, after: options)
+        view.spacing = 8
+        view.setCustomSpacing(DashboardStyle.headingGap, after: heading)
+        view.setCustomSpacing(14, after: options)
         super.init()
         for toggle in alertToggles.values { toggle.target = self; toggle.action = #selector(changeAlerts) }
         NSLayoutConstraint.activate([
             options.widthAnchor.constraint(equalTo: view.widthAnchor),
+            actions.widthAnchor.constraint(equalTo: view.widthAnchor),
             notificationLabel.widthAnchor.constraint(equalTo: view.widthAnchor),
             feedback.widthAnchor.constraint(equalTo: view.widthAnchor)
         ])

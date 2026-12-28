@@ -31,10 +31,12 @@ final class DashboardNavigationTests: XCTestCase {
             onChange: { _ in }, onAlertsChange: { _ in }, onLoginChange: { _ in }, notificationSettingsReader: { _ in })
         let window = try XCTUnwrap(controller.window), host = try XCTUnwrap(window.contentView)
         defer { window.close() }
-        let readings = [("mouse", "Magic Mouse", 38), ("keyboard", "Magic Keyboard", 100)].map { id, name, charge in
-            Reading(id: id, name: name, symbol: "keyboard", percent: charge, state: .idle, sampled: Date(), evidence: "fixture")
+        let readings = [("mouse", "Magic Mouse", 38), ("keyboard", "Magic Keyboard 1", 100)].map { id, name, charge in
+            Reading(id: id, name: name, symbol: id == "mouse" ? "magicmouse" : "keyboard", percent: charge, state: .idle, sampled: Date(), evidence: "fixture")
         }
-        controller.update(readings: readings, diagnostic: "", deviceSettings: DeviceSettings())
+        var settings = DeviceSettings()
+        settings.register(readings)
+        controller.update(readings: readings, diagnostic: "", deviceSettings: settings)
         host.layoutSubtreeIfNeeded()
         let cards = descendants(host).compactMap { $0 as? NSBox }.filter { $0.identifier?.rawValue == "accessory-card" }
         XCTAssertEqual(cards.count, 2)
@@ -42,20 +44,86 @@ final class DashboardNavigationTests: XCTestCase {
             let button = try XCTUnwrap(descendants(card).compactMap { $0 as? NSButton }.first)
             let percentage = try XCTUnwrap(descendants(card).compactMap { $0 as? NSTextField }.first { $0.stringValue.hasSuffix("%") })
             let buttonFrame = button.convert(button.bounds, to: card)
-            XCTAssertLessThan(card.bounds.maxX - buttonFrame.maxX, 20)
-            return percentage.convert(percentage.bounds, to: card).maxX
+            XCTAssertEqual(card.bounds.maxX, buttonFrame.maxX, accuracy: 1)
+            let numericRail = percentage.convert(percentage.alignmentRect(forFrame: percentage.bounds), to: card).maxX
+            XCTAssertEqual(numericRail, card.bounds.maxX - DashboardStyle.trailingControlWidth - DashboardStyle.columnGap, accuracy: 1)
+            return numericRail
         }
         XCTAssertEqual(positions.first ?? 0, positions.last ?? 100, accuracy: 1)
+        window.setContentSize(NSSize(width: 360, height: 370))
+        host.layoutSubtreeIfNeeded()
+        let keyboard = try XCTUnwrap(descendants(host).compactMap { $0 as? NSTextField }.first { $0.stringValue == "Magic Keyboard 1" })
+        let cell = try XCTUnwrap(keyboard.cell)
+        XCTAssertLessThanOrEqual(cell.cellSize(forBounds: keyboard.bounds).height, cell.cellSize.height + 1)
+
     }
 
-    func testSettingsSurfaceMeasuresItsActualContentAndInsets() {
-        let label = NSTextField(wrappingLabelWithString: "Download a new version of Magic Charger")
-        let button = NSButton(title: "Download Update", target: nil, action: nil)
-        let row = NSStackView(views: [label, button])
-        row.orientation = .vertical; row.alignment = .leading
-        let group = DashboardStyle.group([row])
-        group.widthAnchor.constraint(equalToConstant: 298).isActive = true
-        XCTAssertGreaterThanOrEqual(group.fittingSize.height, label.intrinsicContentSize.height + button.intrinsicContentSize.height + 28)
+    func testSettingsMenuBarRedlinesAndMinimumVisibleItemAtNarrowAndDefaultWidth() throws {
+        let action = #selector(NSApplication.terminate(_:))
+        var changes: [MenuBarPreferences] = []
+        let controller = ControlsWindow(target: NSApplication.shared, enable: action, test: action, updates: action,
+            loginSettings: action, quit: action, preferences: MenuBarPreferences(), alerts: NotificationPreferences(),
+            onChange: { changes.append($0) }, onAlertsChange: { _ in }, onLoginChange: { _ in }, notificationSettingsReader: { _ in })
+        let window = try XCTUnwrap(controller.window), host = try XCTUnwrap(window.contentView)
+        defer { window.close() }
+        controller.show(.settings)
+        let titles = ["Device icon", "Percentage", "Status emoji"]
+        let switches = try titles.map { label in
+            try XCTUnwrap(descendants(host).compactMap { $0 as? NSSwitch }.first { $0.accessibilityLabel() == label })
+        }
+        for width: CGFloat in [360, 500] {
+            window.setContentSize(NSSize(width: width, height: 420))
+            host.layoutSubtreeIfNeeded()
+            let page = try XCTUnwrap(descendants(host).compactMap { $0 as? DashboardPage }.first { !$0.isHidden })
+            let document = try XCTUnwrap(page.documentView)
+            for (title, toggle) in zip(titles, switches) {
+                let label = try XCTUnwrap(descendants(document).compactMap { $0 as? NSTextField }.first { $0.stringValue == title })
+                XCTAssertEqual(label.convert(label.alignmentRect(forFrame: label.bounds), to: document).minX, DashboardStyle.outerInset, accuracy: 1)
+                XCTAssertEqual(toggle.convert(toggle.bounds, to: document).maxX, document.bounds.width - DashboardStyle.outerInset, accuracy: 1)
+            }
+            XCTAssertEqual(switches[0].convert(switches[0].bounds, to: document).minX,
+                switches[1].convert(switches[1].bounds, to: document).minX, accuracy: 1)
+            let allToggles = descendants(document).compactMap { $0 as? NSSwitch }.filter { !$0.isHiddenOrHasHiddenAncestor }
+            let regularRowPitch = DashboardStyle.rowHeight + DashboardStyle.rowGap
+            func assertRowRhythm(_ rows: [NSSwitch]) {
+                for (first, second) in zip(rows, rows.dropFirst()) {
+                    let a = first.convert(first.bounds, to: document).midY
+                    let b = second.convert(second.bounds, to: document).midY
+                    XCTAssertEqual(abs(a - b), regularRowPitch, accuracy: 1)
+                }
+            }
+            assertRowRhythm(switches)
+            assertRowRhythm(allToggles.filter { AlertKind.allCases.map(\.title).contains($0.accessibilityLabel() ?? "") })
+
+            for toggle in allToggles {
+                XCTAssertEqual(toggle.convert(toggle.bounds, to: document).maxX, document.bounds.width - DashboardStyle.outerInset, accuracy: 1)
+            }
+            let thresholdFields = descendants(document).compactMap { $0 as? NSTextField }.filter { $0.stringValue.hasSuffix("%") && !$0.isHiddenOrHasHiddenAncestor }
+            XCTAssertEqual(thresholdFields.count, 3)
+            for field in thresholdFields {
+                let numericRail = field.convert(field.alignmentRect(forFrame: field.bounds), to: document).maxX
+                XCTAssertEqual(numericRail, document.bounds.width - DashboardStyle.outerInset - DashboardStyle.trailingControlWidth - DashboardStyle.columnGap, accuracy: 1)
+            }
+        }
+        let initiallyOn = switches.filter { $0.state == .on }
+        XCTAssertFalse(initiallyOn.isEmpty)
+        for toggle in initiallyOn {
+            toggle.state = .off
+            XCTAssertTrue(toggle.sendAction(try XCTUnwrap(toggle.action), to: toggle.target))
+        }
+        XCTAssertEqual(switches.filter { $0.state == .on }.count, 1)
+        XCTAssertEqual(changes.count, initiallyOn.count - 1)
+        XCTAssertTrue(changes.allSatisfy(\.isValid))
+    }
+
+    func testSharedSettingsRowMeasuresItsActualContent() {
+        let label = DashboardStyle.settingLabel("Automatic update checks")
+        let toggle = NSSwitch()
+        let row = DashboardStyle.settingRow(label: label, controls: [toggle])
+        row.widthAnchor.constraint(equalToConstant: 298).isActive = true
+        XCTAssertGreaterThanOrEqual(row.fittingSize.height, DashboardStyle.rowHeight)
+        XCTAssertGreaterThanOrEqual(row.fittingSize.height, toggle.intrinsicContentSize.height)
+        XCTAssertEqual(row.spacing, DashboardStyle.columnGap)
     }
 
     func testAvailableUpdateIsPinnedAcrossDestinationsAndDisappearsWithoutResizingWindow() throws {
@@ -109,8 +177,13 @@ final class DashboardNavigationTests: XCTestCase {
         try pressCommand("q")
         XCTAssertEqual(actions.quitCount, 1)
         try pressCommand(",")
-        let selector = try XCTUnwrap(descendants(try XCTUnwrap(window.contentView)).compactMap { $0 as? NSSegmentedControl }.first)
-        XCTAssertEqual(selector.selectedSegment, ControlsWindow.Destination.settings.rawValue)
+        if #available(macOS 26, *) {
+            let group = try XCTUnwrap(window.toolbar?.items.compactMap { $0 as? NSToolbarItemGroup }.first)
+            XCTAssertEqual(group.selectedIndex, ControlsWindow.Destination.settings.rawValue)
+        } else {
+            let selector = try XCTUnwrap(descendants(try XCTUnwrap(window.contentView)).compactMap { $0 as? NSSegmentedControl }.first)
+            XCTAssertEqual(selector.selectedSegment, ControlsWindow.Destination.settings.rawValue)
+        }
     }
 
     func testNavigationPreservesDeviceIdentityScrollPositionAndWindowSize() throws {
@@ -122,7 +195,6 @@ final class DashboardNavigationTests: XCTestCase {
         let window = try XCTUnwrap(controller.window)
         defer { window.close() }
         let host = try XCTUnwrap(window.contentView)
-        let selector = try XCTUnwrap(descendants(host).compactMap { $0 as? NSSegmentedControl }.first)
         let readings = (0..<10).map { index in
             Reading(id: "fixture-\(index)", name: "Magic Keyboard \(index)", symbol: "keyboard",
                 percent: 40 + index, state: .charging, sampled: Date(), evidence: "fixture")
@@ -138,8 +210,15 @@ final class DashboardNavigationTests: XCTestCase {
         let origin = devices.contentView.bounds.origin
         XCTAssertGreaterThan(origin.y, 0)
         func select(_ destination: ControlsWindow.Destination) throws {
-            selector.selectedSegment = destination.rawValue
-            XCTAssertTrue(selector.sendAction(try XCTUnwrap(selector.action), to: selector.target))
+            if #available(macOS 26, *) {
+                let group = try XCTUnwrap(window.toolbar?.items.compactMap { $0 as? NSToolbarItemGroup }.first)
+                group.selectedIndex = destination.rawValue
+                XCTAssertTrue(NSApp.sendAction(try XCTUnwrap(group.action), to: group.target, from: group))
+            } else {
+                let selector = try XCTUnwrap(descendants(host).compactMap { $0 as? NSSegmentedControl }.first)
+                selector.selectedSegment = destination.rawValue
+                XCTAssertTrue(selector.sendAction(try XCTUnwrap(selector.action), to: selector.target))
+            }
         }
         try select(.settings)
         XCTAssertTrue(devices.isHidden)
