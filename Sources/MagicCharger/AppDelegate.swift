@@ -51,13 +51,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         updates.start()
         if let controller = updates.controller { controls.configureUpdates(controller) }
         accessoryMonitor.onChange = { [weak self] in self?.refresh() }; refresh()
-        if !launchedAtLogin { showSettings() }
+        if !launchedAtLogin { presentDashboard(.accessories) }
         schedulePolling(30)
         let nc = NSWorkspace.shared.notificationCenter
         observations.append(nc.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in self?.lifecycle.suspend(); self?.collectionScheduler.suspend(); self?.menuBar.clear() })
         observations.append(nc.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in self?.lifecycle.resume(); self?.collectionScheduler.resume() })
     }
-    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { showSettings(); return true }
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        presentDashboard(window.isVisible && !window.isMiniaturized ? nil : .accessories)
+        return true
+    }
     func applicationDidBecomeActive(_ notification: Notification) {
         guard controls != nil else { return }
         controls.updateLogin(status: SMAppService.mainApp.status)
@@ -72,8 +75,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     func render(_ outcome: CollectionOutcome) {
         deviceSettings.register(outcome.readings)
         let readings = deviceSettings.labeled(outcome.readings)
-        let subtitle = outcome.message ?? ""
-        if window.subtitle != subtitle { window.subtitle = subtitle }
         let selected = lifecycle.observe(readings, now: Date(), preferences: alertPreferences,
             allowsDevice: { !self.deviceSettings.isMuted($0) })
         for alert in selected {
@@ -129,7 +130,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let releases = URL(string: "https://github.com/arshiaghaf/magic-charger/releases")!
         controls.updateFeedbackForUpdates(NSWorkspace.shared.open(releases) ? "" : "Couldn’t open the releases page. Try again from your browser.")
     }
-    @objc func showSettings() {
+    @objc func showSettings() { presentDashboard(.settings) }
+
+    private func presentDashboard(_ destination: ControlsWindow.Destination?) {
+        if let destination { controls.show(destination) }
         window.makeKeyAndOrderFront(nil)
         controls.updateLogin(status: SMAppService.mainApp.status)
         NSApp.activate(ignoringOtherApps: true)
