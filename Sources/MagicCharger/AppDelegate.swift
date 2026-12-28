@@ -47,7 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         else { identityKey = SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }; defaults.set(identityKey, forKey: "identityKey.v1") }
         engine = sessionStore.load()
         makeWindow()
-        updates.onReminder = { [weak self] message in self?.controls.updateFeedbackForUpdates(message) }
+        updates.onAvailability = { [weak self] in self?.controls.updateAvailability($0) }
         updates.start()
         if let controller = updates.controller { controls.configureUpdates(controller) }
         accessoryMonitor.onChange = { [weak self] in self?.refresh() }; refresh()

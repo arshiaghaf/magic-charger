@@ -16,6 +16,12 @@ struct LoginItemViewState {
 
 final class GeneralControls: NSObject {
     let view: NSStackView
+    private(set) lazy var availableUpdateView: NSView = buildAvailabilityStrip()
+    var onLayoutChange: (() -> Void)?
+    private let releaseVersion = NSTextField(labelWithString: "")
+    private let releaseAction = NSButton(title: "", target: nil, action: nil)
+    private var availability: AppUpdateAvailability?
+    private var openActiveUpdate: (() -> Void)?
     private let loginToggle = NSButton(checkboxWithTitle: "Launch at Login", target: nil, action: nil)
     private let loginHint = NSTextField(wrappingLabelWithString: "")
     private let loginSettingsButton: NSButton
@@ -29,7 +35,7 @@ final class GeneralControls: NSObject {
          onLoginChange: @escaping (Bool) -> Void) {
         self.onLoginChange = onLoginChange
         loginSettingsButton = NSButton(title: "Open Login Items…", target: target, action: loginSettings)
-        let generalTitle = NSTextField(labelWithString: "General"); generalTitle.font = .systemFont(ofSize: 13, weight: .semibold)
+        let generalTitle = DashboardStyle.title("General")
         loginToggle.setAccessibilityHelp("Start Magic Charger automatically when you sign in. Off until you enable it.")
         loginHint.font = .systemFont(ofSize: 11); loginHint.textColor = .secondaryLabelColor
         loginSettingsButton.bezelStyle = .inline; loginSettingsButton.isHidden = true
@@ -43,6 +49,8 @@ final class GeneralControls: NSObject {
         updateFeedback.font = .systemFont(ofSize: 11); updateFeedback.textColor = .secondaryLabelColor; updateFeedback.isHidden = true
         view = NSStackView(views: [generalTitle, loginToggle, loginHint, loginSettingsButton, cancelLoginButton, automaticChecks, updatesButton, updateFeedback]); view.orientation = .vertical; view.alignment = .leading; view.spacing = 7
         super.init()
+        loginHint.isHidden = true
+        view.setCustomSpacing(10, after: generalTitle)
         loginToggle.target = self; loginToggle.action = #selector(changeLogin(_:))
         cancelLoginButton.target = self; cancelLoginButton.action = #selector(cancelLogin)
         loginHint.widthAnchor.constraint(equalTo: view.widthAnchor).isActive = true
@@ -57,16 +65,20 @@ final class GeneralControls: NSObject {
         loginSettingsButton.isHidden = !viewState.needsApproval
         cancelLoginButton.isHidden = !viewState.needsApproval
         switch status {
-        case .enabled: loginHint.stringValue = "Starts automatically when you sign in."
-        case .notRegistered: loginHint.stringValue = feedback.isEmpty ? "Optional; currently off." : feedback
-        case .requiresApproval: loginHint.stringValue = "Registered; approval needed in System Settings > General > Login Items."
-        case .notFound: loginHint.stringValue = "Service not found. Enable to retry registration; failures will be shown."
+        case .enabled: loginHint.stringValue = ""
+        case .notRegistered: loginHint.stringValue = ""
+        case .requiresApproval: loginHint.stringValue = "Approve Magic Charger in Login Items."
+        case .notFound: loginHint.stringValue = "Login item not found. Turn it on to retry."
         @unknown default: loginHint.stringValue = "Login item status unavailable."
         }
-        if !feedback.isEmpty && status != .notRegistered { loginHint.stringValue = feedback }
+        if !feedback.isEmpty { loginHint.stringValue = feedback }
+        loginHint.isHidden = loginHint.stringValue.isEmpty
     }
 
     func configureUpdates(_ controller: SPUStandardUpdaterController) {
+        // Bring the *existing* standard update alert forward. This never starts a
+        // second check or downloads a file around Sparkle's native confirmation.
+        openActiveUpdate = { [weak controller] in controller?.userDriver.showUpdateInFocus() }
         updatesButton.title = "Check for Updates…"
         updatesButton.setAccessibilityHelp("Check for a new version of Magic Charger.")
         updatesButton.target = controller
@@ -74,6 +86,47 @@ final class GeneralControls: NSObject {
         updatesButton.bind(.enabled, to: controller.updater, withKeyPath: #keyPath(SPUUpdater.canCheckForUpdates), options: nil)
         automaticChecks.bind(.value, to: controller.updater, withKeyPath: #keyPath(SPUUpdater.automaticallyChecksForUpdates), options: nil)
         automaticChecks.isHidden = false
+    }
+
+    private func buildAvailabilityStrip() -> NSView {
+        let caption = DashboardStyle.title("Update available")
+        releaseVersion.font = .preferredFont(forTextStyle: .subheadline)
+        releaseVersion.textColor = .secondaryLabelColor
+        releaseVersion.lineBreakMode = .byTruncatingMiddle
+        let labels = NSStackView(views: [caption, releaseVersion])
+        labels.orientation = .vertical
+        labels.alignment = .leading
+        labels.spacing = 2
+        labels.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+
+        releaseAction.target = self
+        releaseAction.action = #selector(openUpdate)
+        releaseAction.bezelStyle = .rounded
+        releaseAction.bezelColor = .controlAccentColor
+        releaseAction.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let row = NSStackView(views: [labels, NSView(), releaseAction])
+        row.orientation = .horizontal
+        row.alignment = .centerY
+        row.spacing = 8
+
+        let strip = DashboardStyle.group([row])
+        strip.isHidden = true
+        return strip
+    }
+
+    func updateAvailability(_ candidate: AppUpdateAvailability?) {
+        guard candidate != availability else { return }
+        availability = candidate
+        releaseVersion.stringValue = candidate?.version ?? ""
+        releaseAction.title = candidate?.action.title ?? ""
+        releaseAction.setAccessibilityHelp(candidate.map { "Open the update window for version \($0.version)." })
+        availableUpdateView.isHidden = candidate == nil
+        onLayoutChange?()
+    }
+
+    @objc private func openUpdate() {
+        guard availability != nil else { return }
+        openActiveUpdate?()
     }
 
     func updateFeedbackForUpdates(_ message: String) {
