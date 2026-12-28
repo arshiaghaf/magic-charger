@@ -21,19 +21,19 @@ The controls window lets you choose which menu-bar elements and alerts to show, 
 - Offers independent Charging Started, Unplug Soon (78%), Unplug Reminder (80%), and Fully Charged (100%) alerts; the 80% reminder prompts you to unplug to help preserve long-term battery health
 - Consumes skipped and disabled alert milestones so old readings do not trigger later reminders
 - Keeps controls, notification settings, a test notification, and Quit available when the menu bar is empty
-- Opens the official GitHub Releases page from **View Releases**; it does not download or install updates
+- Checks for app updates through Sparkle in the release build, with optional automatic checks and user-approved installation
 
 ## Install
 
-Magic Charger is currently a source preview. There is no downloadable release yet.
+Requires an Apple silicon Mac running macOS Sonoma 14 or later.
 
-### GitHub Releases (DMG) — WIP
+[Download Magic Charger for Mac](https://github.com/arshiaghaf/magic-charger/releases/latest/download/MagicCharger.dmg). Open the disk image, drag **Magic Charger** into **Applications**, then launch it from there. The official download is signed with Developer ID and notarized by Apple.
 
-A downloadable DMG is not available yet. When one is published, it will appear on [GitHub Releases](https://github.com/arshiaghaf/magic-charger/releases). The current release-preparation DMG contains an ARM64 app; Intel and universal distribution have not been verified.
+Or install with Homebrew:
 
-### Homebrew — WIP
-
-Homebrew installation for Magic Charger is WIP. The tap, cask, and installation command are TBA.
+```sh
+brew install --cask arshiaghaf/tap/magic-charger
+```
 
 ### Build from source
 
@@ -46,21 +46,7 @@ sh build-app.sh
 open "build/Magic Charger.app"
 ```
 
-The script builds an ad-hoc signed local app. It uses an explicitly supplied `DEVELOPER_DIR`, otherwise an installed Xcode in `/Applications/Xcode.app`, otherwise the active developer selection. It does not change the global selection. Use `CONFIGURATION=release sh build-app.sh` for an optimized local build; the default is debug. Run `swift test` with the same compatible developer directory for deterministic checks.
-
-### First launch of an unnotarized download
-
-Magic Charger builds do not have a Developer ID signature or notarization. If a future official download comes from a source you trust, you are certain it has not been tampered with, and macOS says the developer cannot be verified or Apple cannot check the app for malicious software:
-
-1. Place Magic Charger in Applications and try opening it. Dismiss the warning if one appears.
-2. Open **System Settings > Privacy & Security**, scroll to **Security**, then choose **Open Anyway** for Magic Charger.
-3. Confirm with **Open** and authenticate if macOS asks. Try opening the app again if needed.
-
-![Apple's macOS Sequoia Privacy & Security example showing Open Anyway for Example App](docs/images/macos-sequoia-open-anyway.png)
-
-Apple's macOS Sequoia (macOS 15) example shows “Example App,” not Magic Charger. [Image source](https://cdsassets.apple.com/live/7WUAS350/images/macos/sequoia/macos-sequoia-system-settings-privacy-and-security-open-app-anyway.png). The Apple image is not licensed under this project's MIT License.
-
-Do not override a warning that the app **will damage your computer** or **is damaged**. Read [Apple's guidance on safely opening apps](https://support.apple.com/en-us/102445) before approving an unnotarized app. These steps do not change the system-wide app security setting.
+The script builds an ad-hoc signed local app, with a link to GitHub Releases rather than the in-app updater. It uses an explicitly supplied `DEVELOPER_DIR`, otherwise an installed Xcode in `/Applications/Xcode.app`, otherwise the active developer selection. It does not change the global selection. Use `CONFIGURATION=release sh build-app.sh` for an optimized local build; the default is debug. Run `swift test` with the same compatible developer directory for deterministic checks.
 
 ## Limitations
 
@@ -89,7 +75,7 @@ Earlier previews used bundle ID `local.magiccharger.app`; current builds use `co
 
 ## Privacy and Security
 
-Magic Charger has no network client, analytics, account, or backend. It reads relevant accessory telemetry and never captures keyboard or mouse input. A supported accessory address is used transiently to derive an installation-keyed local identity; raw addresses, serials, and personalized names are not stored or logged. Local preferences and bounded notification-session history use UserDefaults.
+Accessory monitoring stays on the Mac. Sparkle contacts GitHub to check for and download app updates; no accessory data is included. There are no analytics or accounts. Magic Charger reads relevant accessory telemetry and never captures keyboard or mouse input. A supported accessory address is used transiently to derive an installation-keyed local identity; raw addresses, serials, and personalized names are not stored or logged. Local preferences and bounded notification-session history use UserDefaults.
 
 See [Privacy](docs/PRIVACY.md) for details and [Security](SECURITY.md) for reporting suspected vulnerabilities. Charging evidence depends on accessory registry properties whose semantics may vary across hardware and macOS versions.
 
@@ -109,6 +95,6 @@ CI builds and tests the app and verifies bundle packaging. It cannot validate ph
 
 ## License
 
-Magic Charger software and documentation, including compiled and generated forms, are licensed under the [MIT License](LICENSE). The app icon and DMG background artwork are [reserved separately](ARTWORK.md); the Apple example image and runtime SF Symbol are third-party materials.
+Magic Charger software and documentation, including compiled and generated forms, are licensed under the [MIT License](LICENSE). The app icon and DMG background artwork are [reserved separately](ARTWORK.md); some imagery and the runtime SF Symbol belong to Apple. The release bundle includes the upstream [Sparkle license and third-party notices](https://github.com/sparkle-project/Sparkle/blob/2.11.1/LICENSE).
 
 Copyright (c) 2026 Arshia Ghaf.
