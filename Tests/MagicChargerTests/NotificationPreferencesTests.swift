@@ -36,6 +36,22 @@ final class NotificationPreferencesTests: XCTestCase {
         XCTAssertFalse(settings.canSubmit(.started, token: selectedStart))
         XCTAssertTrue(settings.canSubmit(.started, token: settings.token(.started)))
     }
+    func testMilestoneContractKeepsPendingNotificationIdentifiersCompatible() {
+        XCTAssertNil(AlertKind.started.threshold)
+        XCTAssertEqual(AlertKind.started.notificationIdentifierPrefix, "started-")
+        let milestones: [(AlertKind, Int, String)] = [
+            (.soon, 78, "milestone-78-"),
+            (.target, 80, "milestone-80-"),
+            (.full, 100, "milestone-100-")
+        ]
+        for (kind, threshold, prefix) in milestones {
+            XCTAssertEqual(kind.threshold, threshold)
+            XCTAssertEqual(AlertKind.milestone(threshold), kind)
+            XCTAssertEqual(kind.notificationIdentifierPrefix, prefix)
+        }
+        XCTAssertEqual(NotificationPreferences().milestones, [78, 80, 100])
+        XCTAssertEqual(NotificationPreferences(soon: false, full: false).milestones, [80])
+    }
     func testFourPreferencesPersistIndependentlyAndDefaultOn() throws {
         let suite = "MagicChargerTests." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

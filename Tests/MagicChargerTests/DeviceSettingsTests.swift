@@ -71,11 +71,11 @@ final class DeviceSettingsTests: XCTestCase {
         settings.register([a, b])
         _ = lifecycle.observe([a, b], now: now, preferences: NotificationPreferences())
         let alerts = lifecycle.observe([r(a.id, 81), r(b.id, 81)], now: now, preferences: NotificationPreferences())
-        let tickets = alerts.map { lifecycle.ticket(for: $0.reading, kind: $0.kind) }
+        let tickets = alerts.map { lifecycle.ticket(for: $0) }
         settings.setMuted(true, for: a.id); lifecycle.invalidateDevice(a.id)
         settings.setMuted(false, for: a.id); lifecycle.invalidateDevice(a.id)
-        XCTAssertFalse(lifecycle.validates(try XCTUnwrap(tickets.first { $0.reading.id == a.id }), now: now))
-        XCTAssertTrue(lifecycle.validates(try XCTUnwrap(tickets.first { $0.reading.id == b.id }), now: now))
+        XCTAssertFalse(lifecycle.validates(try XCTUnwrap(tickets.first { $0.selection.reading.id == a.id }), now: now))
+        XCTAssertTrue(lifecycle.validates(try XCTUnwrap(tickets.first { $0.selection.reading.id == b.id }), now: now))
     }
     func testRegistrySessionKeysAreRemovedOnLoadAndNeverPersisted() throws {
         let suite = "MagicChargerTests." + UUID().uuidString

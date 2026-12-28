@@ -13,7 +13,7 @@ final class AlertIntegrationTests: XCTestCase {
             var settings = AlertSettings(preferences: NotificationPreferences())
             _ = lifecycle.observe([r(77)], now: now, preferences: settings.preferences)
             let selected = try XCTUnwrap(lifecycle.observe([r(81)], now: now, preferences: settings.preferences).first)
-            let ticket = lifecycle.ticket(for: selected.reading, kind: selected.kind)
+            let ticket = lifecycle.ticket(for: selected)
             let token = settings.token(selected.kind)
             var authorization: ((Bool) -> Void)?
             var sent = 0
@@ -47,7 +47,10 @@ final class AlertIntegrationTests: XCTestCase {
         XCTAssertEqual(alerts.count, 1)
         let selected = try XCTUnwrap(alerts.first)
         XCTAssertEqual(selected.kind, .target)
-        let ticket = lifecycle.ticket(for: selected.reading, kind: selected.kind)
+        let ticket = lifecycle.ticket(for: selected)
+        XCTAssertEqual(ticket.selection.kind, selected.kind)
+        XCTAssertEqual(ticket.selection.reading.id, selected.reading.id)
+        XCTAssertEqual(ticket.selection.reading.percent, selected.reading.percent)
         var tasks: [() -> Void] = [], sent = 0, messages: [NotificationFeedback] = []
         let delivery = AlertDelivery(authorize: { $0(true) }, schedule: { tasks.append($0) })
         delivery.submit(isValid: { lifecycle.validates(ticket, now: self.now) }, send: { completion in sent += 1; completion(true) }, feedback: { messages.append($0) })
@@ -66,7 +69,7 @@ final class AlertIntegrationTests: XCTestCase {
             var lifecycle = AlertLifecycle()
             _ = lifecycle.observe([r(77)], now: now, preferences: NotificationPreferences())
             let alert = try XCTUnwrap(lifecycle.observe([r(81)], now: now, preferences: NotificationPreferences()).first)
-            let ticket = lifecycle.ticket(for: alert.reading, kind: alert.kind)
+            let ticket = lifecycle.ticket(for: alert)
             var sent = 0, messages: [NotificationFeedback] = []
             let delivery = AlertDelivery(authorize: { $0(allowed) }, schedule: { $0() })
             delivery.submit(isValid: { lifecycle.validates(ticket, now: self.now) }, send: { done in sent += 1; done(false) }, feedback: { messages.append($0) })

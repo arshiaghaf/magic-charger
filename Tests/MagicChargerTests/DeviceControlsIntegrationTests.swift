@@ -196,7 +196,7 @@ final class DeviceControlsIntegrationTests: XCTestCase {
         XCTAssertEqual(selected.map { $0.reading.id }, [b.id])
         XCTAssertTrue(target.lifecycle.thresholds.sessions[a.id]?.sent.contains(80) == true)
         let alertB = try XCTUnwrap(selected.first)
-        let ticketB = target.lifecycle.ticket(for: alertB.reading, kind: alertB.kind)
+        let ticketB = target.lifecycle.ticket(for: alertB)
         update(controller, crossings, from: target)
         muteA.performClick(nil)
         XCTAssertTrue(target.lifecycle.validates(ticketB, now: Date()), "The other device's held alert must remain valid")

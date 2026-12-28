@@ -2,8 +2,9 @@ import AppKit
 import UserNotifications
 
 extension AppDelegate {
-    func submitNotification(_ content: UNMutableNotificationContent, reading: Reading, identifier: String, kind: AlertKind) {
-        let ticket = lifecycle.ticket(for: reading, kind: kind)
+    func submitNotification(_ content: UNMutableNotificationContent, selection: SelectedAlert, identifier: String) {
+        let reading = selection.reading, kind = selection.kind
+        let ticket = lifecycle.ticket(for: selection)
         let requestToken = alertSettings.token(kind)
         let deviceToken = deviceSettings.revision(for: reading.id)
         let delivery = AlertDelivery(authorize: { callback in
@@ -21,22 +22,24 @@ extension AppDelegate {
             self.controls.notifications.showFeedback(message)
         })
     }
-    func notifyStarted(_ r: Reading) {
-        guard let percent = r.percent, (0...100).contains(percent) else { return }
-        let copy = NotificationCopy.started(name: r.name, percent: percent)
+    func notify(_ selection: SelectedAlert) {
+        let reading = selection.reading
+        let copy: NotificationCopy
+        let identifier: String
+        let prefix = selection.kind.notificationIdentifierPrefix
+        if let threshold = selection.kind.threshold {
+            copy = NotificationCopy.milestone(name: reading.name, percent: reading.percent, threshold: threshold)
+            identifier = prefix + reading.id
+        } else {
+            guard let percent = reading.percent, (0...100).contains(percent) else { return }
+            copy = NotificationCopy.started(name: reading.name, percent: percent)
+            identifier = prefix + reading.id + "-" + UUID().uuidString
+        }
         let content = UNMutableNotificationContent()
         content.title = copy.title
         content.body = copy.body
         content.sound = .default
-        submitNotification(content, reading: r, identifier: "started-\(r.id)-\(UUID().uuidString)", kind: .started)
-    }
-    func notify(_ r: Reading, threshold: Int) {
-        let copy = NotificationCopy.milestone(name: r.name, percent: r.percent, threshold: threshold)
-        let content = UNMutableNotificationContent()
-        content.title = copy.title
-        content.body = copy.body
-        content.sound = .default
-        submitNotification(content, reading: r, identifier: "milestone-\(threshold)-\(r.id)", kind: .milestone(threshold))
+        submitNotification(content, selection: selection, identifier: identifier)
     }
     func updateAlertPreferences(_ preferences: NotificationPreferences) {
         let disabled = AlertKind.allCases.filter { !preferences.allows($0) }
@@ -44,12 +47,7 @@ extension AppDelegate {
         center.getPendingNotificationRequests { requests in
             let identifiers = requests.filter { request in
                 disabled.contains { kind in
-                    switch kind {
-                    case .started: return request.identifier.hasPrefix("started-")
-                    case .soon: return request.identifier.hasPrefix("milestone-78-")
-                    case .target: return request.identifier.hasPrefix("milestone-80-")
-                    case .full: return request.identifier.hasPrefix("milestone-100-")
-                    }
+                    request.identifier.hasPrefix(kind.notificationIdentifierPrefix)
                 }
             }.map { $0.identifier }
             self.center.removePendingNotificationRequests(withIdentifiers: identifiers)
