@@ -1,5 +1,7 @@
 # Support
 
+The official Mac download and Homebrew command are in the [installation instructions](README.md#install). If macOS rejects the download, do not bypass Gatekeeper. Download the current release again and report the macOS version and exact warning if it persists.
+
 Reopen Magic Charger from Finder or Spotlight to access settings or Quit when no menu item is visible. Closing the window keeps monitoring running. **Launch at Login** is off by default. You can enable it in General. If macOS requires approval, the app shows a pending state and offers **Open Login Items…**; approve it in System Settings > General > Login Items, or use **Cancel Login Request** to remove the pending request. An enabled entry starts background monitoring when you sign in.
 
 Open **How It Works & Help** in the controls window for guidance without a setup wizard. Menu-bar items appear only while supported accessories have verified charging evidence; monitoring continues when every item is hidden. Alerts are optional, and Magic Charger does not stop charging automatically.
