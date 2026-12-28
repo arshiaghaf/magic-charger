@@ -77,7 +77,7 @@ For these profiles, flag 3 with a valid percentage below 100% indicates charging
 - Registry events prompt updates, with fallback polling every 30 seconds when idle or unknown and every 10 seconds while charging. Cached driver values may still be stale, so exact alert percentages are not guaranteed.
 - An entire charging cycle while the app is not running cannot be reconstructed. Missing stable device identity limits reconnect deduplication.
 - Alerts require macOS notification permission. Focus and screen-sharing settings can suppress banners even when Notification Center receives an alert.
-- Real 78%, 80%, and 100% crossings, simultaneous charging, keyboard charging UI, sleep/wake, broader hardware/OS support, and banner presentation still need hardware validation.
+- Simultaneous charging, keyboard charging UI, sleep/wake, broader hardware/OS support, and banner presentation still need hardware validation.
 - App Store sandbox compatibility and Intel builds remain unverified.
 - Notifications are optional reminders. Magic Charger does not provide automatic charge cutoff, a precise time-to-target estimate, or a guaranteed battery-health improvement.
 

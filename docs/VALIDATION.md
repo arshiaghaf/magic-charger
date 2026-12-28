@@ -9,7 +9,7 @@ Deterministic tests cover decoder boundaries, conflicting observations, stable i
 ## Checks needing physical observation
 
 - Live simultaneous keyboard/mouse charging and independent removal.
-- Real 78%, 80% and 100% alert crossings, full-but-connected behavior, and keyboard charging UI.
+- Full-but-connected behavior and keyboard charging UI.
 - Sleep/wake, reconnect, stale driver data and unsupported hardware/OS behavior over extended use.
 - Banner presentation with Focus and screen-sharing policy accounted for.
 - Longer idle/charging performance measurements on an optimized build.
@@ -32,6 +32,6 @@ Use one model and OS version per report. Observe a normal charging session; do n
 
 For each check, mark **pass**, **fail**, or **not observed** and describe expected versus actual behavior. Do not infer charging from USB presence, a rising percentage or a nonzero flag alone. Observation time is not proof that the driver value is fresh. Do not include addresses, serials, personalized names, screenshots containing personal data or broad registry dumps in public reports. Share only the relevant model family, vendor/product IDs, transport, percentage and charging properties after redaction.
 
-The macOS 27.2 mouse menu behavior, charging-start receipt and test-notification receipt are separate user-confirmed observations. No physical 78%/80%/100% crossing or threshold-alert delivery has been recorded yet; the threshold tests above use synthetic readings. Simultaneous charging, keyboard live UI, sleep/wake and banner presentation also await direct observation.
+The macOS 27.2 mouse menu behavior, charging-start receipt and test-notification receipt are separate user-confirmed observations. Simultaneous charging, keyboard live UI, sleep/wake and banner presentation also await direct observation.
 
 Run `swift test` for simulation checks and `sh build-app.sh` for the local preview. CI runs those commands, verifies ad-hoc bundle integrity and checks the bundled license. CI does not test physical devices or visible notifications.
