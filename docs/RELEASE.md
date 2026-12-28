@@ -46,15 +46,16 @@ enable the public update feed or produce a public installer. For distribution, u
 green commit, and a clean checkout. Neither a scheduled job nor a PR has access
 to Developer ID, notarization, release publishing or the update signing account.
 
-1. Set the marketing version in `VERSION` in UTC calendar format
+1. Set the marketing version in `VERSION` in Toronto calendar format
    `YYYY.MDD.N`: the month and two-digit day are stored as one integer
    (January 4 is `104`), and `N` is the daily release sequence (1–99).
    The release date must be valid and at least 2026-01-01. Build numbers
    are derived as 1,000,000 + (whole calendar days since 2026-01-01 × 100)
-   + sequence. This preserves ordering across month/year/leap-day boundaries
+   + sequence (calculate the ordinal using only the calendar date, independent
+   of local clock changes). This preserves ordering across month/year/leap-day boundaries
    and supersedes the legacy 0.1.0 build number 1. Never reuse a public
    version, build number or tag; don't overwrite historical release assets.
-   To choose a new version, obtain the UTC date with `date -u '+%Y %m %d'`,
+   To choose a new version, obtain the Toronto date with `TZ=America/Toronto date '+%Y %m %d'`,
    list published releases and tags with `gh release list --limit 100` and
    `git ls-remote --tags origin`, and choose the calendar day's next unused
    sequence above any already reserved or published sequence. For example,
@@ -89,9 +90,8 @@ to Developer ID, notarization, release publishing or the update signing account.
    signed; do not edit the generated XML by hand.
 5. On a clean install, verify launch, the settings menu and **Check for
    Updates** from the published app. Check both public endpoints and the tagged
-   enclosure before updating the Homebrew cask and install links. For the first
-   release a check can verify "up to date", not an upgrade from a prior public
-   version. For later releases verify the previous public version updates itself.
+   enclosure before updating the Homebrew cask and install links. Verify that the previous public version updates itself and the newly
+   installed version reports "up to date".
 
 Permanent URLs:
 - DMG: <https://github.com/arshiaghaf/magic-charger/releases/latest/download/MagicCharger.dmg>
