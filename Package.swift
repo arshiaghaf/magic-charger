@@ -1,3 +1,15 @@
 // swift-tools-version: 6.0
 import PackageDescription
-let package = Package(name: "Magic Charger", platforms: [.macOS(.v14)], products: [.executable(name: "MagicCharger", targets: ["MagicCharger"])], targets: [.executableTarget(name: "MagicCharger"), .testTarget(name: "MagicChargerTests", dependencies: ["MagicCharger"])], swiftLanguageModes: [.v5])
+
+let package = Package(
+    name: "Magic Charger",
+    platforms: [.macOS(.v14)],
+    products: [.executable(name: "MagicCharger", targets: ["MagicCharger"])],
+    dependencies: [.package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.1")],
+    targets: [
+        .executableTarget(name: "MagicCharger", dependencies: [.product(name: "Sparkle", package: "Sparkle")],
+                          linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]),
+        .testTarget(name: "MagicChargerTests", dependencies: ["MagicCharger"]),
+    ],
+    swiftLanguageModes: [.v5]
+)

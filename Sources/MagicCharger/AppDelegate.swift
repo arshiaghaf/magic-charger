@@ -7,6 +7,7 @@ import CoreServices
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     let accessoryMonitor = AccessoryMonitor()
     let menuBar = MenuBarPresenter()
+    let updates = AppUpdates()
     var displayPreferences = MenuBarPreferences.load(.standard)
     var alertSettings = AlertSettings(preferences: .load(.standard))
     var alertPreferences: NotificationPreferences { alertSettings.preferences }
@@ -45,7 +46,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         if let key = defaults.data(forKey: "identityKey.v1"), key.count == 32 { identityKey = key }
         else { identityKey = SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }; defaults.set(identityKey, forKey: "identityKey.v1") }
         engine = sessionStore.load()
-        makeWindow(); accessoryMonitor.onChange = { [weak self] in self?.refresh() }; refresh()
+        makeWindow()
+        updates.onReminder = { [weak self] message in self?.controls.updateFeedbackForUpdates(message) }
+        updates.start()
+        if let controller = updates.controller { controls.configureUpdates(controller) }
+        accessoryMonitor.onChange = { [weak self] in self?.refresh() }; refresh()
         if !launchedAtLogin { showSettings() }
         schedulePolling(30)
         let nc = NSWorkspace.shared.notificationCenter

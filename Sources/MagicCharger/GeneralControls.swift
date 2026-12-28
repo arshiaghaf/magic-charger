@@ -1,5 +1,6 @@
 import AppKit
 import ServiceManagement
+import Sparkle
 
 struct LoginItemViewState {
     let toggle: NSControl.StateValue
@@ -19,6 +20,8 @@ final class GeneralControls: NSObject {
     private let loginHint = NSTextField(wrappingLabelWithString: "")
     private let loginSettingsButton: NSButton
     private let cancelLoginButton = NSButton(title: "Cancel Login Request", target: nil, action: nil)
+    private let updatesButton: NSButton
+    private let automaticChecks = NSButton(checkboxWithTitle: "Automatically check for updates", target: nil, action: nil)
     private let updateFeedback = NSTextField(wrappingLabelWithString: "")
     private let onLoginChange: (Bool) -> Void
 
@@ -33,11 +36,12 @@ final class GeneralControls: NSObject {
         loginSettingsButton.setAccessibilityHelp("Open macOS Login Items settings to approve Magic Charger.")
         cancelLoginButton.bezelStyle = .inline; cancelLoginButton.isHidden = true
         cancelLoginButton.setAccessibilityHelp("Remove the pending login item registration.")
-        let updatesButton = NSButton(title: "View Releases…", target: target, action: updates)
+        updatesButton = NSButton(title: "View Releases…", target: target, action: updates)
         updatesButton.keyEquivalent = "u"; updatesButton.keyEquivalentModifierMask = .command
         updatesButton.setAccessibilityHelp("Open the official Magic Charger releases page in your browser.")
+        automaticChecks.isHidden = true
         updateFeedback.font = .systemFont(ofSize: 11); updateFeedback.textColor = .secondaryLabelColor; updateFeedback.isHidden = true
-        view = NSStackView(views: [generalTitle, loginToggle, loginHint, loginSettingsButton, cancelLoginButton, updatesButton, updateFeedback]); view.orientation = .vertical; view.alignment = .leading; view.spacing = 7
+        view = NSStackView(views: [generalTitle, loginToggle, loginHint, loginSettingsButton, cancelLoginButton, automaticChecks, updatesButton, updateFeedback]); view.orientation = .vertical; view.alignment = .leading; view.spacing = 7
         super.init()
         loginToggle.target = self; loginToggle.action = #selector(changeLogin(_:))
         cancelLoginButton.target = self; cancelLoginButton.action = #selector(cancelLogin)
@@ -60,6 +64,16 @@ final class GeneralControls: NSObject {
         @unknown default: loginHint.stringValue = "Login item status unavailable."
         }
         if !feedback.isEmpty && status != .notRegistered { loginHint.stringValue = feedback }
+    }
+
+    func configureUpdates(_ controller: SPUStandardUpdaterController) {
+        updatesButton.title = "Check for Updates…"
+        updatesButton.setAccessibilityHelp("Check for a new version of Magic Charger.")
+        updatesButton.target = controller
+        updatesButton.action = #selector(SPUStandardUpdaterController.checkForUpdates(_:))
+        updatesButton.bind(.enabled, to: controller.updater, withKeyPath: #keyPath(SPUUpdater.canCheckForUpdates), options: nil)
+        automaticChecks.bind(.value, to: controller.updater, withKeyPath: #keyPath(SPUUpdater.automaticallyChecksForUpdates), options: nil)
+        automaticChecks.isHidden = false
     }
 
     func updateFeedbackForUpdates(_ message: String) {
