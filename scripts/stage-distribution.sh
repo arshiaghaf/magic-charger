@@ -16,7 +16,12 @@ out="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
 /usr/bin/security find-identity -v -p codesigning | grep -F "\"$identity\"" >/dev/null || die 'Signing identity unavailable'
 /usr/bin/xcrun notarytool history --keychain-profile "$profile" >/dev/null
 work="$(mktemp -d "$(dirname "$out")/.magic-charger-release.XXXXXX")"
-trap 'rm -rf "$work"' EXIT
+cleanup() {
+    if [[ "$?" == 0 ]]; then rm -rf "$work"
+    else echo "Staging failed. Retained private staging workspace and any Apple submission receipts: $work" >&2
+    fi
+}
+trap cleanup EXIT
 git clone --quiet --local --no-checkout . "$work/src"
 cd "$work/src"
 git checkout --quiet --detach "$src"
@@ -28,6 +33,7 @@ swift package resolve --force-resolved-versions
 tools="$PWD/.build/artifacts/sparkle/Sparkle/bin"
 key="$("$tools/generate_keys" --account magic-charger -p)"
 [[ "$key" == "$(cat release/SparklePublicKey.txt)" ]] || die 'Dedicated Sparkle key does not match the public key pin'
+export MAGIC_CHARGER_CONFIGURE_UPDATES=1
 EXPECTED_SOURCE_SHA="$src" sh scripts/prepare-release.sh
 app="$PWD/build/Magic Charger.app"
 plist="$app/Contents/Info.plist"
@@ -45,8 +51,9 @@ sh scripts/validate-release-bundle.sh "$app" "$version" "$build" LICENSE
 stage="$work/result"
 mkdir "$stage"
 notarize() {
-    /usr/bin/xcrun notarytool submit "$1" --keychain-profile "$profile" --wait --output-format json > "$work/notary.json"
-    /usr/bin/python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print("Apple notarization:",r["id"],r["status"]); sys.exit(r["status"]!="Accepted")' "$work/notary.json"
+    receipt="$work/notary-$(basename "$1").json"
+    /usr/bin/xcrun notarytool submit "$1" --keychain-profile "$profile" --wait --output-format json > "$receipt"
+    /usr/bin/python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print("Apple notarization:",r["id"],r["status"]); sys.exit(r["status"]!="Accepted")' "$receipt"
 }
 ditto -c -k --keepParent --sequesterRsrc "$app" "$work/application.zip"
 notarize "$work/application.zip"
@@ -72,5 +79,5 @@ cp "$dmg" "$stage/MagicCharger.dmg"
 cmp "$dmg" "$stage/MagicCharger.dmg"
 cp dist/BUILD-METADATA.txt "$stage/"
 (cd "$stage" && shasum -a 256 "$name" MagicCharger.dmg appcast.xml BUILD-METADATA.txt > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
-mv "$stage" "$out"
+/usr/bin/python3 -c 'import os,sys; os.rename(sys.argv[1],sys.argv[2])' "$stage" "$out"
 printf 'Verified distribution staged at %s; nothing has been published.\n' "$out"

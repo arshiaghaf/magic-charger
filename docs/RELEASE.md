@@ -41,7 +41,7 @@ GUI correctness, minimum-OS compatibility or notification delivery.
 
 The public app is for Apple Silicon on macOS 14 or later. The ordinary
 preparation job above deliberately has no signing credentials and does **not**
-produce a public installer. For distribution, use a trusted Mac, a reviewed,
+enable the public update feed or produce a public installer. For distribution, use a trusted Mac, a reviewed,
 green commit, and a clean checkout. Neither a scheduled job nor a PR has access
 to Developer ID, notarization, release publishing or the update signing account.
 
@@ -81,5 +81,5 @@ Permanent URLs:
 - Feed: <https://github.com/arshiaghaf/magic-charger/releases/latest/download/appcast.xml>
 
 References: [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution),
-[Sparkle code signing](https://sparkle-project.org/documentation/code-signing/),
+[Sparkle code signing](https://sparkle-project.org/documentation/sandboxing/#code-signing),
 and [publishing an update](https://sparkle-project.org/documentation/publishing/).

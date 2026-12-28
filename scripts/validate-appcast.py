@@ -6,7 +6,10 @@ import xml.etree.ElementTree as ET
 
 def validate(feed, archive, version, build):
     ns = {"s": "http://www.andymatuschak.org/xml-namespaces/sparkle"}
-    items = ET.parse(feed).findall("./channel/item")
+    channel = ET.parse(feed).find("./channel")
+    if channel is None or [el.text for el in channel.findall("s:bundleIdentifier", ns)] != ["co.arshia.magiccharger"]:
+        raise ValueError("Unexpected feed bundle identity")
+    items = channel.findall("item")
     if len(items) != 1:
         raise ValueError("Expected one full update")
     item = items[0]
@@ -16,6 +19,7 @@ def validate(feed, archive, version, build):
         enc.get("length") != str(archive.stat().st_size) or
         item.findtext("s:version", namespaces=ns) != build or
         item.findtext("s:shortVersionString", namespaces=ns) != version or
+        item.findtext("s:hardwareRequirements", namespaces=ns) != "arm64" or
         item.findtext("s:minimumSystemVersion", namespaces=ns) not in ("14.0", "14.0.0")):
         raise ValueError("Unexpected update version, build, deployment target, URL or length")
     signature = enc.get("{%s}edSignature" % ns["s"], "")
