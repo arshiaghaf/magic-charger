@@ -85,8 +85,10 @@ final class AppUpdatesTests: XCTestCase {
 
     func testRequiresHTTPSAndCompleteEd25519PublicKey() {
         let key = Data(repeating: 0x42, count: 32).base64EncodedString()
-        XCTAssertFalse(AppUpdates.isConfigured(["SUFeedURL": "http://example.org/feed", "SUPublicEDKey": key]))
-        XCTAssertFalse(AppUpdates.isConfigured(["SUFeedURL": "https://example.org/feed", "SUPublicEDKey": "abc="]))
-        XCTAssertTrue(AppUpdates.isConfigured(["SUFeedURL": "https://example.org/feed", "SUPublicEDKey": key]))
+        XCTAssertFalse(AppUpdates.isConfigured(["SUFeedURL": "http://example.org/feed", "SUPublicEDKey": key, "SURequireSignedFeed": true]))
+        XCTAssertFalse(AppUpdates.isConfigured(["SUFeedURL": "https://example.org/feed", "SUPublicEDKey": "abc=", "SURequireSignedFeed": true]))
+        let configuration: [String: Any] = ["SUFeedURL": "https://example.org/feed", "SUPublicEDKey": key]
+        XCTAssertFalse(AppUpdates.isConfigured(configuration), "Unsigned feeds must not drive the download button")
+        XCTAssertTrue(AppUpdates.isConfigured(configuration.merging(["SURequireSignedFeed": true]) { _, new in new }))
     }
 }

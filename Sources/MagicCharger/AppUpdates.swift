@@ -40,7 +40,8 @@ final class AppUpdates: NSObject, SPUStandardUserDriverDelegate, SPUUpdaterDeleg
     }
 
     static func isConfigured(_ info: [String: Any]?) -> Bool {
-        guard let feed = info?["SUFeedURL"] as? String, let url = URL(string: feed),
+        guard info?["SURequireSignedFeed"] as? Bool == true,
+              let feed = info?["SUFeedURL"] as? String, let url = URL(string: feed),
               url.scheme?.lowercased() == "https", url.host?.isEmpty == false,
               let key = info?["SUPublicEDKey"] as? String, Data(base64Encoded: key)?.count == 32
         else { return false }
