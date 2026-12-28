@@ -21,13 +21,13 @@ final class ControlsLayoutTests: XCTestCase {
         let content = try XCTUnwrap(window.contentView)
         func descendants(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(descendants) }
         for control in descendants(content).compactMap({ $0 as? NSControl }) { control.font = .systemFont(ofSize: 22) }
-        controller.windowWillStartLiveResize(Notification(name: NSWindow.willStartLiveResizeNotification, object: window))
+        controller.show(.settings)
         window.setContentSize(NSSize(width: 360, height: 400))
         controller.update(readings: [reading], diagnostic: "SIMULATED")
         content.layoutSubtreeIfNeeded()
         XCTAssertEqual(window.contentLayoutRect.width, 360)
         XCTAssertEqual(window.contentLayoutRect.height, 400)
-        let scroll = try XCTUnwrap(descendants(content).compactMap { $0 as? NSScrollView }.first)
+        let scroll = try XCTUnwrap(descendants(content).compactMap { $0 as? NSScrollView }.first { !$0.isHiddenOrHasHiddenAncestor })
         let document = try XCTUnwrap(scroll.documentView)
         XCTAssertGreaterThan(document.frame.height, scroll.contentSize.height)
         for control in descendants(document).compactMap({ $0 as? NSControl }) where !control.isHiddenOrHasHiddenAncestor {

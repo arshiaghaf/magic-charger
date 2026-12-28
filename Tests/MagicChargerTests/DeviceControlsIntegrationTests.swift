@@ -142,15 +142,16 @@ final class DeviceControlsIntegrationTests: XCTestCase {
         await fulfillment(of: [applied], timeout: 1)
         controller.updateLogin(status: .requiresApproval)
         let window = try XCTUnwrap(controller.window), content = try XCTUnwrap(window.contentView)
+        controller.show(.settings)
         let help = try XCTUnwrap(descendants(content).compactMap { $0 as? NSButton }.first { $0.title == "Help" })
         help.performClick(nil)
         for control in descendants(content).compactMap({ $0 as? NSControl }) { control.font = .systemFont(ofSize: 22) }
-        controller.windowWillStartLiveResize(Notification(name: NSWindow.willStartLiveResizeNotification, object: window))
+
         window.setContentSize(NSSize(width: 360, height: 400))
         update(controller, [b, a], from: target)
         content.layoutSubtreeIfNeeded()
         XCTAssertEqual(window.contentLayoutRect.size, NSSize(width: 360, height: 400))
-        let scroll = try XCTUnwrap(descendants(content).compactMap { $0 as? NSScrollView }.first)
+        let scroll = try XCTUnwrap(descendants(content).compactMap { $0 as? NSScrollView }.first { !$0.isHiddenOrHasHiddenAncestor })
         let document = try XCTUnwrap(scroll.documentView)
         XCTAssertGreaterThan(document.frame.height, scroll.contentSize.height)
         for control in descendants(document).compactMap({ $0 as? NSControl }) where !control.isHiddenOrHasHiddenAncestor {
@@ -161,6 +162,7 @@ final class DeviceControlsIntegrationTests: XCTestCase {
                 XCTAssertLessThanOrEqual(field.cell!.cellSize(forBounds: field.bounds).height, field.bounds.height + 1, "\(field.stringValue)")
             }
         }
+        controller.show(.accessories)
         let first = try mute("Magic Mouse 1", in: controller)
         var current: NSView? = first, visited = Set<ObjectIdentifier>(), muteOrder: [String] = []
         while let next = current, visited.insert(ObjectIdentifier(next)).inserted {
