@@ -12,6 +12,7 @@ on:
       - VERSION
       - BUILD_NUMBER
       - assets/**
+      - release/**
       - scripts/**
   workflow_dispatch:
 permissions:
@@ -33,6 +34,13 @@ jobs:
         env:
           EXPECTED_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: sh scripts/prepare-release.sh
+      - name: Check local and release updater policies without credentials
+        run: |
+          plist='build/Magic Charger.app/Contents/Info.plist'
+          if plutil -extract SUFeedURL raw -o - "$plist" >/dev/null 2>&1; then exit 1; fi
+          export CONFIGURATION=release MAGIC_CHARGER_CONFIGURE_UPDATES=1
+          sh build-app.sh
+          sh scripts/validate-release-bundle.sh "build/Magic Charger.app" "$(cat VERSION)" "$(cat BUILD_NUMBER)" LICENSE
       - uses: actions/upload-artifact@v7.0.2
         if: github.event_name == 'workflow_dispatch'
         with:
