@@ -25,6 +25,8 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify appcast contract
+        run: PYTHONDONTWRITEBYTECODE=1 python3 Tests/Packaging/test-appcast.py
       - name: Verify release test gate
         run: sh Tests/Packaging/check-release-gate.sh
       - name: Test and prepare exact-source release artifacts

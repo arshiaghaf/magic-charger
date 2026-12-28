@@ -35,3 +35,9 @@ if ! codesign --verify --deep --strict "$APP"; then
     echo 'Release bundle signature integrity check failed' >&2
     exit 2
 fi
+FRAMEWORK="$APP/Contents/Frameworks/Sparkle.framework"
+test -L "$FRAMEWORK/Versions/Current"
+test -x "$FRAMEWORK/Sparkle"
+test -f "$APP/Contents/Resources/Sparkle-LICENSE"
+otool -L "$APP/Contents/MacOS/MagicCharger" | grep -F '@rpath/Sparkle.framework/Versions/' >/dev/null
+otool -l "$APP/Contents/MacOS/MagicCharger" | grep -F 'path @executable_path/../Frameworks (offset' >/dev/null
