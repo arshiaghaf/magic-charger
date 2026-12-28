@@ -49,6 +49,8 @@ if [ "${MAGIC_CHARGER_CONFIGURE_UPDATES:-0}" = 1 ]; then
     /usr/bin/plutil -insert SURequireSignedFeed -bool YES "$APP/Contents/Info.plist"
     /usr/bin/plutil -insert SUEnableAutomaticChecks -bool NO "$APP/Contents/Info.plist"
     /usr/bin/plutil -insert SUAutomaticallyUpdate -bool NO "$APP/Contents/Info.plist"
+    /usr/bin/plutil -insert SUAllowsAutomaticUpdates -bool NO "$APP/Contents/Info.plist"
+    /usr/bin/plutil -insert SUSignedFeedFailureExpirationInterval -integer 0 "$APP/Contents/Info.plist"
     /usr/bin/plutil -insert SURequireFeedBundleIdentifier -bool YES "$APP/Contents/Info.plist"
     /usr/bin/plutil -insert SUVerifyUpdateBeforeExtraction -bool YES "$APP/Contents/Info.plist"
     /usr/bin/plutil -insert SUAllowsPackageUpdates -bool NO "$APP/Contents/Info.plist"

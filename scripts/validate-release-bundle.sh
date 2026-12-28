@@ -46,5 +46,6 @@ if [ "${MAGIC_CHARGER_CONFIGURE_UPDATES:-0}" = 1 ]; then
     test "$(get SUFeedURL)" = 'https://github.com/arshiaghaf/magic-charger/releases/latest/download/appcast.xml'
     test "$(get SUPublicEDKey)" = "$(cat release/SparklePublicKey.txt)"
     for key in SURequireSignedFeed SURequireFeedBundleIdentifier SUVerifyUpdateBeforeExtraction; do test "$(get "$key")" = true; done
-    for key in SUAllowsPackageUpdates SUEnableAutomaticChecks SUAutomaticallyUpdate SUEnableSystemProfiling; do test "$(get "$key")" = false; done
+    for key in SUAllowsPackageUpdates SUEnableAutomaticChecks SUAutomaticallyUpdate SUEnableSystemProfiling SUAllowsAutomaticUpdates; do test "$(get "$key")" = false; done
+    test "$(get SUSignedFeedFailureExpirationInterval)" = 0
 fi

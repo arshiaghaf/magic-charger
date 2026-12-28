@@ -54,7 +54,10 @@ to Developer ID, notarization, release publishing or the update signing account.
    **only** its public output (`generate_keys --account magic-charger -p`) to
    `release/SparklePublicKey.txt`. Preserve the release key in accordance with
    your secure key-backup policy. Never export a secret into the repository
-   or CI logs, and do not silently replace a released key.
+   or CI logs, and do not silently replace a released key. Signed-feed verification
+   never falls back to an unverified feed; if this key is lost, users must
+   manually reinstall a newly signed release. Scheduled checking is opt-in,
+   installation always requires the user, and profiling is disabled.
 3. Set `MAGIC_CHARGER_SIGNING_IDENTITY` to the full Developer ID Application
    identity and `MAGIC_CHARGER_NOTARY_PROFILE` to the Keychain profile name.
    Run `bash scripts/stage-distribution.sh "$(git rev-parse HEAD)" ../magic-charger-release`.
