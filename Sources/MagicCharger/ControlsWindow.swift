@@ -1,5 +1,6 @@
 import AppKit
 import ServiceManagement
+import Sparkle
 
 private final class ControlsDocumentView: NSView {
     override var isFlipped: Bool { true }
@@ -93,6 +94,11 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
 
     func updateLogin(status: SMAppService.Status, feedback: String = "") {
         general.updateLogin(status: status, feedback: feedback)
+        resizeForContent()
+    }
+
+    func configureUpdates(_ controller: SPUStandardUpdaterController) {
+        general.configureUpdates(controller)
         resizeForContent()
     }
 

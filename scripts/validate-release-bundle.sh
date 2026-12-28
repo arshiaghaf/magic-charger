@@ -35,3 +35,17 @@ if ! codesign --verify --deep --strict "$APP"; then
     echo 'Release bundle signature integrity check failed' >&2
     exit 2
 fi
+FRAMEWORK="$APP/Contents/Frameworks/Sparkle.framework"
+test -L "$FRAMEWORK/Versions/Current"
+test -x "$FRAMEWORK/Sparkle"
+test -f "$APP/Contents/Resources/Sparkle-LICENSE"
+otool -L "$APP/Contents/MacOS/MagicCharger" | grep -F '@rpath/Sparkle.framework/Versions/' >/dev/null
+otool -l "$APP/Contents/MacOS/MagicCharger" | grep -F 'path @executable_path/../Frameworks (offset' >/dev/null
+if [ "${MAGIC_CHARGER_CONFIGURE_UPDATES:-0}" = 1 ]; then
+    get() { /usr/bin/plutil -extract "$1" raw -o - "$PLIST"; }
+    test "$(get SUFeedURL)" = 'https://github.com/arshiaghaf/magic-charger/releases/latest/download/appcast.xml'
+    test "$(get SUPublicEDKey)" = "$(cat release/SparklePublicKey.txt)"
+    for key in SURequireSignedFeed SURequireFeedBundleIdentifier SUVerifyUpdateBeforeExtraction; do test "$(get "$key")" = true; done
+    for key in SUAllowsPackageUpdates SUEnableAutomaticChecks SUAutomaticallyUpdate SUEnableSystemProfiling SUAllowsAutomaticUpdates; do test "$(get "$key")" = false; done
+    test "$(get SUSignedFeedFailureExpirationInterval)" = 0
+fi

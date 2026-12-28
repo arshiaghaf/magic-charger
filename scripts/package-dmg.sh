@@ -15,7 +15,8 @@ VERSION="$(cat VERSION)"
 BUILD="${APP_BUILD:-$(cat BUILD_NUMBER)}"
 sh scripts/validate-release-bundle.sh "$APP" "$VERSION" "$BUILD" LICENSE
 
-mkdir -p dist
+DIST="${MAGIC_CHARGER_DIST_DIR:-dist}"
+mkdir -p "$DIST"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/magic-charger-dmg.XXXXXX")"
 STAGING="$WORK/staging"
 MOUNTPOINT="$WORK/mount"
@@ -41,8 +42,8 @@ if xcrun --find SetFile >/dev/null 2>&1; then
 fi
 
 DMG="Magic-Charger-$VERSION.dmg"
-if [ -e "dist/$DMG" ]; then
-    echo "dist/$DMG already exists; remove it explicitly before rebuilding" >&2
+if [ -e "$DIST/$DMG" ]; then
+    echo "$DIST/$DMG already exists; remove it explicitly before rebuilding" >&2
     exit 2
 fi
 swift build --package-path scripts/dmg-layout --configuration release --scratch-path "$WORK/swift-build" >&2
@@ -61,6 +62,6 @@ hdiutil detach -quiet "$MOUNTPOINT"
 MOUNTED=0
 hdiutil convert -quiet "$SCRATCH" -format UDZO -o "$WORK/$DMG"
 hdiutil verify -quiet "$WORK/$DMG"
-mv "$WORK/$DMG" "dist/$DMG"
-(cd dist && shasum -a 256 "$DMG" > SHA256SUMS)
-echo "Created dist/$DMG and dist/SHA256SUMS (arm64 only; ad-hoc signed; not notarized)"
+mv "$WORK/$DMG" "$DIST/$DMG"
+(cd "$DIST" && shasum -a 256 "$DMG" > SHA256SUMS)
+echo "Created $DIST/$DMG and $DIST/SHA256SUMS (packaging only; not a public release)"

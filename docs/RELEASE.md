@@ -36,3 +36,53 @@ release DMG and rejects independent fixtures with a wrong identifier, version,
 build, debug configuration, missing/changed license or invalid signature. These
 checks never launch the packaged app and do not establish hardware behavior,
 GUI correctness, minimum-OS compatibility or notification delivery.
+
+## Signed public releases
+
+The public app is for Apple Silicon on macOS 14 or later. The ordinary
+preparation job above deliberately has no signing credentials and does **not**
+enable the public update feed or produce a public installer. For distribution, use a trusted Mac, a reviewed,
+green commit, and a clean checkout. Neither a scheduled job nor a PR has access
+to Developer ID, notarization, release publishing or the update signing account.
+
+1. Set the marketing version in `VERSION` and increment `BUILD_NUMBER` for
+   every public update. Never reuse a public version, build number or tag.
+2. One-time setup: install the team's Developer ID Application certificate and
+   private key in Keychain, configure an Apple `notarytool` profile for the same
+   team, and use the pinned Sparkle distribution's `generate_keys --account
+   magic-charger` to provision this app's distinct update signing key. Commit
+   **only** its public output (`generate_keys --account magic-charger -p`) to
+   `release/SparklePublicKey.txt`. Preserve the release key in accordance with
+   your secure key-backup policy. Never export a secret into the repository
+   or CI logs, and do not silently replace a released key. Signed-feed verification
+   never falls back to an unverified feed; if this key is lost, users must
+   manually reinstall a newly signed release. Scheduled checking is opt-in,
+   installation always requires the user, and profiling is disabled.
+3. Set `MAGIC_CHARGER_SIGNING_IDENTITY` to the full Developer ID Application
+   identity and `MAGIC_CHARGER_NOTARY_PROFILE` to the Keychain profile name.
+   Run `bash scripts/stage-distribution.sh "$(git rev-parse HEAD)" ../magic-charger-release`.
+   Use a **new** destination directory. The script clones the exact commit;
+   downloads the checksum-pinned Sparkle release via SwiftPM; runs release tests
+   and packaging checks; signs nested code inside out with hardened runtime and
+   secure timestamps; notarizes and staples both the app and its final DMG;
+   then verifies Gatekeeper, feed and archive signatures and checksums. Nothing
+   is uploaded to GitHub by this command.
+4. Create a draft GitHub release tagged `v<VERSION>` at that exact commit.
+   Upload the **whole staged file set** and verify downloaded checksums before
+   making the release public and latest. Never overwrite earlier release assets.
+   The versioned DMG is the immutable enclosure; `MagicCharger.dmg` is an
+   identical copy for the permanent download. The feed and its enclosure are
+   signed; do not edit the generated XML by hand.
+5. On a clean install, verify launch, the settings menu and **Check for
+   Updates** from the published app. Check both public endpoints and the tagged
+   enclosure before updating the Homebrew cask and install links. For the first
+   release a check can verify "up to date", not an upgrade from a prior public
+   version. For later releases verify the previous public version updates itself.
+
+Permanent URLs:
+- DMG: <https://github.com/arshiaghaf/magic-charger/releases/latest/download/MagicCharger.dmg>
+- Feed: <https://github.com/arshiaghaf/magic-charger/releases/latest/download/appcast.xml>
+
+References: [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution),
+[Sparkle code signing](https://sparkle-project.org/documentation/sandboxing/#code-signing),
+and [publishing an update](https://sparkle-project.org/documentation/publishing/).

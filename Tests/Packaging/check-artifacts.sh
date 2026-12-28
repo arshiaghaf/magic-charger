@@ -12,11 +12,19 @@ trap 'rm -rf "$FIXTURES"' EXIT
 trap 'exit 1' HUP INT TERM
 
 # A real release artifact renders its actual checksum and ARM-only requirement.
-TEST_URL="https://example.invalid/Magic-Charger-$VERSION.dmg"
+TEST_URL="https://github.com/arshiaghaf/magic-charger/releases/download/v$VERSION/Magic-Charger-$VERSION.dmg"
 sh scripts/render-cask.sh "$VERSION" "$ASSET" "$TEST_URL" > "$FIXTURES/cask.rb"
 EXPECTED_SHA="$(shasum -a 256 "$ASSET" | awk '{print $1}')"
 grep -F "sha256 \"$EXPECTED_SHA\"" "$FIXTURES/cask.rb" >/dev/null
 grep -F 'depends_on arch: :arm64' "$FIXTURES/cask.rb" >/dev/null
+
+grep -F 'strategy :github_latest' "$FIXTURES/cask.rb" >/dev/null
+grep -F 'auto_updates true' "$FIXTURES/cask.rb" >/dev/null
+grep -F 'url "https://github.com/arshiaghaf/magic-charger/releases/download/v#{version}/Magic-Charger-#{version}.dmg"' "$FIXTURES/cask.rb" >/dev/null
+if sh scripts/render-cask.sh "$VERSION" "$ASSET" "https://github.com/arshiaghaf/magic-charger/releases/latest/download/MagicCharger.dmg" > "$FIXTURES/mutable.rb" 2>/dev/null; then
+    echo "FAIL: mutable download alias accepted for a versioned cask" >&2; exit 1
+fi
+test ! -s "$FIXTURES/mutable.rb"
 
 for CASE in identity version build debug missing-license changed-license invalid-signature; do
     CASE_ROOT="$FIXTURES/$CASE"
