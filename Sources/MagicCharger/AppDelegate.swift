@@ -72,8 +72,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let selected = lifecycle.observe(readings, now: Date(), preferences: alertPreferences,
             allowsDevice: { !self.deviceSettings.isMuted($0) })
         for alert in selected {
-            if alert.kind == .started { notifyStarted(alert.reading) }
-            else { notify(alert.reading, threshold: alert.kind == .soon ? 78 : (alert.kind == .target ? 80 : 100)) }
+            notify(alert)
         }
         let activeCount = menuBar.update(readings, preferences: displayPreferences, target: self)
         schedulePolling(activeCount == 0 ? 30 : 10)

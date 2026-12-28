@@ -1,25 +1,34 @@
 import Foundation
 
+/// One decoded registry observation is the source for both charging decisions.
 struct ChargingDecoder {
+    let vendor: Int
+    let product: Int
+    let transport: String?
+    // Preserve OS context without gating recognized evidence to a particular version.
+    let os: OperatingSystemVersion
+    let percent: Int?
+    let flags: Int?
+    let batteryCharging: Bool?
+    let isCharging: Bool?
+
     // The 3/4 transitions were observed on macOS 27.2 for these two models.
     // Match the known device, transport and flag values without assuming that
     // every nonzero flag, other model, or other transport has the same meaning.
-    private static func supportsRecognizedFlags(vendor: Int, product: Int, transport: String?) -> Bool {
+    private var supportsRecognizedFlags: Bool {
         vendor == 76 && (product == 803 || product == 801) && transport == "Bluetooth"
     }
 
-    static func fullChargeEvidence(vendor: Int, product: Int, transport: String?, os _: OperatingSystemVersion,
-                                   percent: Int?, flags: Int?, batteryCharging: Bool?, isCharging: Bool?) -> Bool {
-        supportsRecognizedFlags(vendor: vendor, product: product, transport: transport) &&
+    var fullChargeEvidence: Bool {
+        supportsRecognizedFlags &&
         percent == 100 && flags == 3 &&
         batteryCharging != false && isCharging != false
     }
-    static func decode(vendor: Int, product: Int, transport: String?, os _: OperatingSystemVersion,
-                       percent: Int?, flags: Int?, batteryCharging: Bool?, isCharging: Bool?) -> Charging {
+    var state: Charging {
         if let a = batteryCharging, let b = isCharging, a != b { return .unknown }
         let explicit = (batteryCharging ?? isCharging).map { $0 ? Charging.charging : .idle }
         var indication: Charging = .unknown
-        if supportsRecognizedFlags(vendor: vendor, product: product, transport: transport) {
+        if supportsRecognizedFlags {
             switch flags {
             case 4: indication = .idle
             case 3:

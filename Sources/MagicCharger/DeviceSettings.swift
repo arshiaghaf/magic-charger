@@ -42,10 +42,7 @@ struct DeviceSettings {
         save()
     }
     func labeled(_ readings: [Reading]) -> [Reading] {
-        readings.map { r in
-            Reading(id: r.id, name: displayName(for: r), symbol: r.symbol, percent: r.percent,
-                    state: r.state, sampled: r.sampled, evidence: r.evidence, fullChargeEvidence: r.fullChargeEvidence)
-        }
+        readings.map { $0.relabeled(as: displayName(for: $0)) }
     }
     private func save() {
         let stable = entries.filter { DeviceIdentity.isPersistent($0.key) }

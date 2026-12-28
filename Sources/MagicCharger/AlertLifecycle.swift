@@ -5,8 +5,7 @@ struct SelectedAlert {
     let kind: AlertKind
 }
 struct AlertTicket {
-    let reading: Reading
-    let kind: AlertKind
+    let selection: SelectedAlert
     let generation: UInt64
     let revision: UInt64
 }
@@ -56,15 +55,16 @@ struct AlertLifecycle {
         }
         return selected
     }
-    func ticket(for reading: Reading, kind: AlertKind) -> AlertTicket {
-        AlertTicket(reading: reading, kind: kind, generation: generation, revision: revisions[reading.id] ?? 0)
+    func ticket(for selection: SelectedAlert) -> AlertTicket {
+        AlertTicket(selection: selection, generation: generation, revision: revisions[selection.reading.id] ?? 0)
     }
     func validates(_ ticket: AlertTicket, now: Date) -> Bool {
+        let selection = ticket.selection
         guard !suspended, ticket.generation == generation,
-              ticket.revision == (revisions[ticket.reading.id] ?? 0),
-              AlertEvidence.allows(ticket.reading, kind: ticket.kind, now: now),
-              let current = latest[ticket.reading.id] else { return false }
-        return AlertEvidence.allows(current, kind: ticket.kind, now: now)
+              ticket.revision == (revisions[selection.reading.id] ?? 0),
+              AlertEvidence.allows(selection.reading, kind: selection.kind, now: now),
+              let current = latest[selection.reading.id] else { return false }
+        return AlertEvidence.allows(current, kind: selection.kind, now: now)
     }
 }
 

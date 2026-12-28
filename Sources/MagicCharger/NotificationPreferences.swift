@@ -10,8 +10,19 @@ enum AlertKind: String, CaseIterable {
         case .full: return "Fully Charged (100%)"
         }
     }
+    var threshold: Int? {
+        switch self {
+        case .started: return nil
+        case .soon: return 78
+        case .target: return 80
+        case .full: return 100
+        }
+    }
+    var notificationIdentifierPrefix: String {
+        threshold.map { "milestone-\($0)-" } ?? "started-"
+    }
     static func milestone(_ percent: Int) -> Self {
-        switch percent { case 78: return .soon; case 80: return .target; default: return .full }
+        allCases.first { $0.threshold == percent } ?? .full
     }
 }
 struct NotificationPreferences: Equatable {
@@ -22,7 +33,7 @@ struct NotificationPreferences: Equatable {
     func allows(_ kind: AlertKind) -> Bool {
         switch kind { case .started: return started; case .soon: return soon; case .target: return target; case .full: return full }
     }
-    var milestones: Set<Int> { Set([78,80,100].filter { allows(.milestone($0)) }) }
+    var milestones: Set<Int> { Set(AlertKind.allCases.filter(allows).compactMap(\.threshold)) }
     static func load(_ defaults: UserDefaults) -> Self {
         func enabled(_ kind: AlertKind) -> Bool { defaults.object(forKey: "alert." + kind.rawValue) == nil || defaults.bool(forKey: "alert." + kind.rawValue) }
         return Self(started: enabled(.started), soon: enabled(.soon), target: enabled(.target), full: enabled(.full))

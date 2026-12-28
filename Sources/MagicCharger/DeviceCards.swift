@@ -2,13 +2,14 @@ import AppKit
 
 /// Keeps existing views and their accessibility elements attached across telemetry updates.
 final class DeviceCards {
+    typealias MuteChange = (String, Bool) -> Void
     let view = NSStackView()
     private var cards: [String: DeviceCard] = [:]
     private var orderedIDs: [String] = []
     private let empty = NSTextField(wrappingLabelWithString: "No Magic accessories detected.\nConnect a Magic Keyboard or Magic Mouse to get started.")
     private let collectionNotice = NSTextField(wrappingLabelWithString: "")
     private var lastCollectionMessage: String?
-    private let onMuteChange: (String, Bool) -> Void
+    private let onMuteChange: MuteChange
     private let announce: (String) -> Void
     private let isActive: (NSView) -> Bool
     private var hasUpdated = false
@@ -17,7 +18,7 @@ final class DeviceCards {
         NSAccessibility.post(element: NSApplication.shared, notification: .announcementRequested,
             userInfo: [.announcement: message, .priority: NSAccessibilityPriorityLevel.low.rawValue])
     }, isActive: @escaping (NSView) -> Bool = { $0.window?.isKeyWindow == true && NSApplication.shared.isActive },
-         onMuteChange: @escaping (String, Bool) -> Void = { _, _ in }) {
+         onMuteChange: @escaping MuteChange = { _, _ in }) {
         self.announce = announce
         self.onMuteChange = onMuteChange
         self.isActive = isActive
@@ -89,10 +90,10 @@ private final class DeviceCard: NSObject {
     private let mute = NSButton(checkboxWithTitle: "Mute automatic alerts", target: nil, action: nil)
     private let muteHint = NSTextField(wrappingLabelWithString: "Temporary choice · may reset after reconnecting or quitting.")
     private let id: String
-    private let onMuteChange: (String, Bool) -> Void
+    private let onMuteChange: DeviceCards.MuteChange
     private var lastSymbol: String?
 
-    init(_ reading: Reading, muted: Bool?, onMuteChange: @escaping (String, Bool) -> Void) {
+    init(_ reading: Reading, muted: Bool?, onMuteChange: @escaping DeviceCards.MuteChange) {
         id = reading.id; self.onMuteChange = onMuteChange
         super.init()
         view.boxType = .custom; view.cornerRadius = 12; view.borderWidth = 0

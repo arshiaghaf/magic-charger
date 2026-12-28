@@ -3,13 +3,18 @@ import Foundation
 enum Charging: String, Codable { case charging, idle, unknown }
 struct Reading {
     let id: String
-    let name: String
+    private(set) var name: String
     let symbol: String
     let percent: Int?
     let state: Charging
     let sampled: Date
     let evidence: String
     var fullChargeEvidence = false
+    func relabeled(as name: String) -> Self {
+        var copy = self
+        copy.name = name
+        return copy
+    }
     func fresh(at now: Date) -> Bool { (0..<90).contains(now.timeIntervalSince(sampled)) }
     var active: Bool { state == .charging && fresh(at: Date()) }
 }

@@ -33,6 +33,23 @@ final class DeviceSettingsTests: XCTestCase {
         let entries = try JSONDecoder().decode([String: DeviceSettings.Entry].self, from: saved)
         XCTAssertEqual(entries.count, 3)
     }
+    func testRelabelingPreservesAllObservationEvidence() throws {
+        let original = Reading(id: id(1), name: "Personalized name must not persist",
+            symbol: "keyboard", percent: 100, state: .unknown,
+            sampled: now, evidence: "SIMULATED", fullChargeEvidence: true)
+        var settings = DeviceSettings()
+        settings.register([original])
+        let labeled = try XCTUnwrap(settings.labeled([original]).first)
+        XCTAssertEqual(labeled.name, "Magic Keyboard 1")
+        XCTAssertEqual(original.name, "Personalized name must not persist")
+        XCTAssertEqual(labeled.id, original.id)
+        XCTAssertEqual(labeled.symbol, original.symbol)
+        XCTAssertEqual(labeled.percent, original.percent)
+        XCTAssertEqual(labeled.state, original.state)
+        XCTAssertEqual(labeled.sampled, original.sampled)
+        XCTAssertEqual(labeled.evidence, original.evidence)
+        XCTAssertTrue(labeled.fullChargeEvidence)
+    }
     func testRegistryOnlyIdentityAndMuteRemainProcessLocal() throws {
         let suite = "MagicChargerTests." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -71,11 +88,11 @@ final class DeviceSettingsTests: XCTestCase {
         settings.register([a, b])
         _ = lifecycle.observe([a, b], now: now, preferences: NotificationPreferences())
         let alerts = lifecycle.observe([r(a.id, 81), r(b.id, 81)], now: now, preferences: NotificationPreferences())
-        let tickets = alerts.map { lifecycle.ticket(for: $0.reading, kind: $0.kind) }
+        let tickets = alerts.map { lifecycle.ticket(for: $0) }
         settings.setMuted(true, for: a.id); lifecycle.invalidateDevice(a.id)
         settings.setMuted(false, for: a.id); lifecycle.invalidateDevice(a.id)
-        XCTAssertFalse(lifecycle.validates(try XCTUnwrap(tickets.first { $0.reading.id == a.id }), now: now))
-        XCTAssertTrue(lifecycle.validates(try XCTUnwrap(tickets.first { $0.reading.id == b.id }), now: now))
+        XCTAssertFalse(lifecycle.validates(try XCTUnwrap(tickets.first { $0.selection.reading.id == a.id }), now: now))
+        XCTAssertTrue(lifecycle.validates(try XCTUnwrap(tickets.first { $0.selection.reading.id == b.id }), now: now))
     }
     func testRegistrySessionKeysAreRemovedOnLoadAndNeverPersisted() throws {
         let suite = "MagicChargerTests." + UUID().uuidString
