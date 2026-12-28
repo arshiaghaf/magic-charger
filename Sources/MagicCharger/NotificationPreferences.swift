@@ -2,14 +2,15 @@ import Foundation
 
 enum AlertKind: String, CaseIterable {
     case started, soon, target, full
-    var title: String {
+    var label: String {
         switch self {
         case .started: return "Charging Started"
-        case .soon: return "Unplug Soon (78%)"
-        case .target: return "Unplug Reminder (80%)"
-        case .full: return "Fully Charged (100%)"
+        case .soon: return "Unplug Soon"
+        case .target: return "Unplug Reminder"
+        case .full: return "Fully Charged"
         }
     }
+    var title: String { threshold.map { "\(label) (\($0)%)" } ?? label }
     var threshold: Int? {
         switch self {
         case .started: return nil

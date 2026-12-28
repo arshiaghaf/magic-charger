@@ -111,15 +111,16 @@ final class ControlsWindowTests: XCTestCase {
     func testHelpIsOptionalInlineAndDoesNotOpenAWindowOrRequestPermission() throws {
         let help = HelpControls()
         let button = try XCTUnwrap(help.view.arrangedSubviews.first as? NSButton)
-        let explanation = try XCTUnwrap(help.view.arrangedSubviews.last as? NSTextField)
+        let explanation = try XCTUnwrap(help.view.arrangedSubviews.last as? NSStackView)
+        let copy = explanation.arrangedSubviews.compactMap { ($0 as? NSStackView)?.arrangedSubviews.last as? NSTextField }.map(\.stringValue).joined(separator: " ")
         var layouts = 0
         help.onLayoutChange = { layouts += 1 }
         XCTAssertTrue(explanation.isHidden)
         XCTAssertNil(help.view.window)
         button.performClick(nil)
         XCTAssertFalse(explanation.isHidden)
-        XCTAssertTrue(explanation.stringValue.contains("Reopen Magic Charger from Finder or Spotlight"))
-        XCTAssertTrue(explanation.stringValue.contains("cannot stop charging automatically"))
+        XCTAssertTrue(copy.contains("Reopen Magic Charger from Finder or Spotlight"))
+        XCTAssertTrue(copy.contains("cannot stop charging automatically"))
         button.performClick(nil)
         XCTAssertTrue(explanation.isHidden)
         XCTAssertEqual(layouts, 2)

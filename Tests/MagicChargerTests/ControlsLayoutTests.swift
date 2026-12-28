@@ -44,7 +44,10 @@ final class ControlsLayoutTests: XCTestCase {
         var keyTitles: [String] = []
         var visited = Set<ObjectIdentifier>()
         while let current = keyView, visited.insert(ObjectIdentifier(current)).inserted {
-            if let button = current as? NSButton, !button.isHiddenOrHasHiddenAncestor { keyTitles.append(button.title) }
+            if !current.isHiddenOrHasHiddenAncestor {
+                if let button = current as? NSButton { keyTitles.append(button.title) }
+                if let toggle = current as? NSSwitch, let label = toggle.accessibilityLabel() { keyTitles.append(label) }
+            }
             keyView = current.nextKeyView
         }
         XCTAssertEqual(Array(keyTitles.prefix(7)), ["Device icon", "Percentage", "Status emoji"] + AlertKind.allCases.map(\.title))
