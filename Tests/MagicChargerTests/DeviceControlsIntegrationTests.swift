@@ -58,7 +58,7 @@ final class DeviceControlsIntegrationTests: XCTestCase {
         XCTAssertFalse(target.deviceSettings.isMuted(a.id)); XCTAssertFalse(target.commands[1].1)
         let fields = descendants(try XCTUnwrap(controller.window?.contentView)).compactMap { $0 as? NSTextField }
         XCTAssertFalse(fields.contains { $0.stringValue.contains("personal name") })
-        let global = descendants(try XCTUnwrap(controller.window?.contentView)).compactMap { $0 as? NSButton }.filter { AlertKind.allCases.map(\.title).contains($0.title) }
+        let global = descendants(try XCTUnwrap(controller.window?.contentView)).compactMap { $0 as? NSSwitch }.filter { AlertKind.allCases.map(\.title).contains($0.accessibilityLabel() ?? "") }
         XCTAssertEqual(global.count, 4); XCTAssertTrue(global.allSatisfy { $0.state == .on })
         XCTAssertFalse(try XCTUnwrap(controller.window).isVisible)
     }
@@ -107,7 +107,7 @@ final class DeviceControlsIntegrationTests: XCTestCase {
         XCTAssertTrue(try mute("Magic Mouse 1", in: controller) === button)
         XCTAssertEqual(button.state, .on)
         XCTAssertTrue(fields.contains { $0.stringValue.contains("Quiet delivery") })
-        XCTAssertTrue(fields.contains { $0.stringValue.contains("Sound: off") })
+        XCTAssertTrue(fields.contains { ($0.toolTip ?? "").contains("Sound: off") })
         XCTAssertEqual(target.policyReplies.count, 1, "Telemetry renders must not request policy again")
         XCTAssertTrue(controller.technicalDetails.contains("authorization=provisional"))
         XCTAssertTrue(controller.technicalDetails.contains("Test submitted"))
@@ -142,15 +142,16 @@ final class DeviceControlsIntegrationTests: XCTestCase {
         await fulfillment(of: [applied], timeout: 1)
         controller.updateLogin(status: .requiresApproval)
         let window = try XCTUnwrap(controller.window), content = try XCTUnwrap(window.contentView)
-        let help = try XCTUnwrap(descendants(content).compactMap { $0 as? NSButton }.first { $0.title == "How It Works & Help" })
+        controller.show(.settings)
+        let help = try XCTUnwrap(descendants(content).compactMap { $0 as? NSButton }.first { $0.accessibilityLabel() == "Help" })
         help.performClick(nil)
         for control in descendants(content).compactMap({ $0 as? NSControl }) { control.font = .systemFont(ofSize: 22) }
-        controller.windowWillStartLiveResize(Notification(name: NSWindow.willStartLiveResizeNotification, object: window))
+
         window.setContentSize(NSSize(width: 360, height: 400))
         update(controller, [b, a], from: target)
         content.layoutSubtreeIfNeeded()
         XCTAssertEqual(window.contentLayoutRect.size, NSSize(width: 360, height: 400))
-        let scroll = try XCTUnwrap(descendants(content).compactMap { $0 as? NSScrollView }.first)
+        let scroll = try XCTUnwrap(descendants(content).compactMap { $0 as? NSScrollView }.first { !$0.isHiddenOrHasHiddenAncestor })
         let document = try XCTUnwrap(scroll.documentView)
         XCTAssertGreaterThan(document.frame.height, scroll.contentSize.height)
         for control in descendants(document).compactMap({ $0 as? NSControl }) where !control.isHiddenOrHasHiddenAncestor {
@@ -161,6 +162,7 @@ final class DeviceControlsIntegrationTests: XCTestCase {
                 XCTAssertLessThanOrEqual(field.cell!.cellSize(forBounds: field.bounds).height, field.bounds.height + 1, "\(field.stringValue)")
             }
         }
+        controller.show(.accessories)
         let first = try mute("Magic Mouse 1", in: controller)
         var current: NSView? = first, visited = Set<ObjectIdentifier>(), muteOrder: [String] = []
         while let next = current, visited.insert(ObjectIdentifier(next)).inserted {

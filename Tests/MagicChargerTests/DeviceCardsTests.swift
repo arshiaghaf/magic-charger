@@ -10,6 +10,21 @@ final class DeviceCardsTests: XCTestCase {
     private func descendants(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(descendants) }
     private func boxes(_ cards: DeviceCards) -> [NSBox] { cards.view.arrangedSubviews.compactMap { $0 as? NSBox } }
 
+    func testFirstSuccessfulReadReplacesCheckingAndHiddenPagesDoNotAnnounceTelemetry() {
+        var announcements: [String] = []
+        let cards = DeviceCards(announce: { announcements.append($0) }, isActive: { _ in true })
+        func visibleText() -> [String] {
+            descendants(cards.view).compactMap { $0 as? NSTextField }.filter { !$0.isHiddenOrHasHiddenAncestor }.map(\.stringValue)
+        }
+        XCTAssertEqual(visibleText(), ["Checking accessories…"])
+        cards.update([])
+        XCTAssertTrue(visibleText().contains("No Magic accessories detected"))
+        XCTAssertFalse(visibleText().contains("Checking accessories…"))
+        cards.view.isHidden = true
+        cards.update([reading("one")])
+        XCTAssertTrue(announcements.isEmpty)
+    }
+
     func testOnlyVisibleChangesNeedWindowLayout() {
         let cards = DeviceCards(announce: { _ in })
         XCTAssertTrue(cards.update([]))

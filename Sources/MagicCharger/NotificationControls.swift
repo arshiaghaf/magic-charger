@@ -27,9 +27,9 @@ struct NotificationReadiness: Equatable {
     var needsPermission: Bool { authorization == .notDetermined }
     var summary: String {
         switch authorization {
-        case .notDetermined: return "Off · Enable Notifications to receive alerts."
-        case .denied: return "Blocked by macOS · Allow notifications in Notification Settings."
-        case .provisional: return "Quiet delivery · Provisional permission does not enable banners."
+        case .notDetermined: return "Permission hasn’t been requested."
+        case .denied: return "Notifications are blocked in System Settings."
+        case .provisional: return "Quiet delivery is on. Banners are off."
         case .authorized:
             guard alerts == .enabled else { return alerts == .disabled ? "Banners and alerts are off in macOS." : "Banner and alert availability is unknown." }
             switch style {
@@ -83,13 +83,12 @@ final class NotificationControls: NSObject {
     private let enableButton: NSButton
     private let testButton: NSButton
     private let feedback = NSTextField(wrappingLabelWithString: "")
-    private var alertToggles: [AlertKind: NSButton] = [:]
+    private var alertToggles: [AlertKind: NSSwitch] = [:]
     private let readSettings: NotificationReadiness.Reader
     private(set) var readiness: NotificationReadiness?
     private(set) var lastFeedback: NotificationFeedback?
     private var settingsGeneration = 0
     var onLayoutChange: (() -> Void)?
-    private let readinessDetail = NSTextField(wrappingLabelWithString: "")
     private let onAlertsChange: (NotificationPreferences) -> Void
 
     init(target: AnyObject, enable: Selector, test: Selector, alerts: NotificationPreferences,
@@ -99,34 +98,74 @@ final class NotificationControls: NSObject {
         self.readSettings = readSettings ?? { [weak target] completion in
             (target as? NotificationSettingsReading)?.readNotificationReadiness(completion)
         }
-        enableButton = NSButton(title: "Enable Notifications…", target: target, action: enable)
+        enableButton = NSButton(title: "Settings…", target: target, action: enable)
         testButton = NSButton(title: "Send Test", target: target, action: test)
         testButton.isEnabled = false
-        let notificationTitle = NSTextField(labelWithString: "Notifications"); notificationTitle.font = .systemFont(ofSize: 13, weight: .semibold)
-        notificationLabel.font = .systemFont(ofSize: 12); notificationLabel.textColor = .secondaryLabelColor
-        readinessDetail.font = .systemFont(ofSize: 12); readinessDetail.textColor = .secondaryLabelColor
-        let notificationHeading = NSStackView(views: [notificationTitle, notificationLabel, readinessDetail]); notificationHeading.orientation = .vertical; notificationHeading.alignment = .leading; notificationHeading.spacing = 4
-        notificationLabel.widthAnchor.constraint(equalTo: notificationHeading.widthAnchor).isActive = true
-        let controls = NSStackView(views: [enableButton, testButton]); controls.orientation = .vertical; controls.alignment = .leading; controls.spacing = 8
         enableButton.keyEquivalent = "e"; enableButton.keyEquivalentModifierMask = .command
         testButton.keyEquivalent = "t"; testButton.keyEquivalentModifierMask = .command
-        enableButton.setAccessibilityHelp("Request notification permission or open macOS notification settings.")
-        testButton.setAccessibilityHelp("Send one labeled test notification without changing charging data.")
-        let alertOptions = NSStackView(); alertOptions.orientation = .vertical; alertOptions.alignment = .leading; alertOptions.spacing = 8
+        enableButton.setAccessibilityLabel("Notification Settings")
+        enableButton.setAccessibilityHelp("Request notification permission or open notification settings in macOS.")
+        testButton.setAccessibilityHelp("Send one test notification without changing charging data.")
+
+        let heading = DashboardStyle.title("Notifications")
+        let options = NSStackView()
+        options.orientation = .vertical
+        options.alignment = .leading
+        options.spacing = DashboardStyle.rowGap
         for kind in AlertKind.allCases {
-            let toggle = NSButton(checkboxWithTitle: kind.title, target: nil, action: nil)
+            let toggle = NSSwitch()
+            toggle.controlSize = .regular
             toggle.state = alerts.allows(kind) ? .on : .off
+            toggle.setAccessibilityLabel(kind.title)
             alertToggles[kind] = toggle
+
+            let label = NSTextField(wrappingLabelWithString: kind.label)
+            label.font = .systemFont(ofSize: 14)
+            label.setAccessibilityElement(false) // The switch includes the label and threshold.
+            var controls: [NSView] = []
+            if let threshold = kind.threshold {
+                let value = NSTextField(labelWithString: "\(threshold)%")
+                value.font = .monospacedDigitSystemFont(ofSize: 14, weight: .regular)
+                value.textColor = .secondaryLabelColor
+                value.setAccessibilityElement(false)
+                value.alignment = .right
+                value.widthAnchor.constraint(greaterThanOrEqualToConstant: DashboardStyle.trailingControlWidth).isActive = true
+                controls.append(value)
+            }
+            controls.append(toggle)
+            let row = DashboardStyle.settingRow(label: label, controls: controls)
+            options.addArrangedSubview(row)
+            row.widthAnchor.constraint(equalTo: options.widthAnchor).isActive = true
         }
-        for kind in AlertKind.allCases { alertOptions.addArrangedSubview(alertToggles[kind]!) }
-        feedback.font = .systemFont(ofSize: 11); feedback.textColor = .secondaryLabelColor; feedback.isHidden = true
-        view = NSStackView(views: [notificationHeading, alertOptions, controls, feedback]); view.orientation = .vertical; view.alignment = .leading; view.spacing = 10
+        options.setAccessibilityElement(true)
+        options.setAccessibilityRole(.group)
+        options.setAccessibilityLabel("Charging alerts")
+
+        for button in [enableButton, testButton] {
+            button.controlSize = .regular
+            button.font = .systemFont(ofSize: 13, weight: .medium)
+            button.setContentCompressionResistancePriority(.required, for: .horizontal)
+        }
+        let actions = DashboardStyle.settingRow(label: NSView(), controls: [enableButton, testButton])
+        for field in [notificationLabel, feedback] {
+            field.font = .systemFont(ofSize: 13)
+            field.textColor = .secondaryLabelColor
+        }
+        feedback.isHidden = true
+        view = NSStackView(views: [heading, options, notificationLabel, actions, feedback])
+        view.orientation = .vertical
+        view.alignment = .leading
+        view.spacing = 8
+        view.setCustomSpacing(DashboardStyle.headingGap, after: heading)
+        view.setCustomSpacing(14, after: options)
         super.init()
         for toggle in alertToggles.values { toggle.target = self; toggle.action = #selector(changeAlerts) }
-        readinessDetail.widthAnchor.constraint(equalTo: notificationHeading.widthAnchor).isActive = true
-        notificationHeading.widthAnchor.constraint(equalTo: view.widthAnchor).isActive = true
-        alertOptions.widthAnchor.constraint(equalTo: view.widthAnchor).isActive = true
-        feedback.widthAnchor.constraint(equalTo: view.widthAnchor).isActive = true
+        NSLayoutConstraint.activate([
+            options.widthAnchor.constraint(equalTo: view.widthAnchor),
+            actions.widthAnchor.constraint(equalTo: view.widthAnchor),
+            notificationLabel.widthAnchor.constraint(equalTo: view.widthAnchor),
+            feedback.widthAnchor.constraint(equalTo: view.widthAnchor)
+        ])
     }
 
     func showFeedback(_ result: NotificationFeedback?) {
@@ -153,8 +192,13 @@ final class NotificationControls: NSObject {
         guard readiness != self.readiness else { return }
         self.readiness = readiness
         notificationLabel.stringValue = readiness.summary
-        readinessDetail.stringValue = readiness.detail
-        enableButton.title = readiness.needsPermission ? "Enable Notifications…" : "Notification Settings…"
+        if readiness.scheduledDelivery == .enabled && readiness.canSubmit {
+            notificationLabel.stringValue += " Scheduled delivery may delay alerts."
+        }
+        notificationLabel.toolTip = readiness.detail
+        notificationLabel.setAccessibilityHelp(readiness.detail)
+        enableButton.title = readiness.needsPermission ? "Enable…" : "Settings…"
+        enableButton.setAccessibilityLabel(readiness.needsPermission ? "Enable Notifications" : "Notification Settings")
         testButton.isEnabled = readiness.canSubmit
         onLayoutChange?()
     }

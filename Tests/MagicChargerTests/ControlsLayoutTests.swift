@@ -21,13 +21,13 @@ final class ControlsLayoutTests: XCTestCase {
         let content = try XCTUnwrap(window.contentView)
         func descendants(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(descendants) }
         for control in descendants(content).compactMap({ $0 as? NSControl }) { control.font = .systemFont(ofSize: 22) }
-        controller.windowWillStartLiveResize(Notification(name: NSWindow.willStartLiveResizeNotification, object: window))
+        controller.show(.settings)
         window.setContentSize(NSSize(width: 360, height: 400))
         controller.update(readings: [reading], diagnostic: "SIMULATED")
         content.layoutSubtreeIfNeeded()
         XCTAssertEqual(window.contentLayoutRect.width, 360)
         XCTAssertEqual(window.contentLayoutRect.height, 400)
-        let scroll = try XCTUnwrap(descendants(content).compactMap { $0 as? NSScrollView }.first)
+        let scroll = try XCTUnwrap(descendants(content).compactMap { $0 as? NSScrollView }.first { !$0.isHiddenOrHasHiddenAncestor })
         let document = try XCTUnwrap(scroll.documentView)
         XCTAssertGreaterThan(document.frame.height, scroll.contentSize.height)
         for control in descendants(document).compactMap({ $0 as? NSControl }) where !control.isHiddenOrHasHiddenAncestor {
@@ -38,13 +38,16 @@ final class ControlsLayoutTests: XCTestCase {
                 XCTAssertLessThanOrEqual(field.cell!.cellSize(forBounds: field.bounds).height, field.bounds.height + 1, "\(field.stringValue)")
             }
         }
-        let buttons = descendants(document).compactMap { $0 as? NSButton }
-        let first = try XCTUnwrap(buttons.first { $0.title == "Device icon" })
+        let switches = descendants(document).compactMap { $0 as? NSSwitch }
+        let first = try XCTUnwrap(switches.first { $0.accessibilityLabel() == "Device icon" })
         var keyView: NSView? = first
         var keyTitles: [String] = []
         var visited = Set<ObjectIdentifier>()
         while let current = keyView, visited.insert(ObjectIdentifier(current)).inserted {
-            if let button = current as? NSButton, !button.isHiddenOrHasHiddenAncestor { keyTitles.append(button.title) }
+            if !current.isHiddenOrHasHiddenAncestor {
+                if let button = current as? NSButton { keyTitles.append(button.title) }
+                if let toggle = current as? NSSwitch, let label = toggle.accessibilityLabel() { keyTitles.append(label) }
+            }
             keyView = current.nextKeyView
         }
         XCTAssertEqual(Array(keyTitles.prefix(7)), ["Device icon", "Percentage", "Status emoji"] + AlertKind.allCases.map(\.title))

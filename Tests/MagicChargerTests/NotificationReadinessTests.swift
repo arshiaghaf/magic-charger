@@ -12,7 +12,7 @@ final class NotificationReadinessTests: XCTestCase {
     }
 
     func testQuietAndBannerOffDoNotClaimBannersAreReady() {
-        XCTAssertEqual(policy(.provisional).summary, "Quiet delivery · Provisional permission does not enable banners.")
+        XCTAssertEqual(policy(.provisional).summary, "Quiet delivery is on. Banners are off.")
         XCTAssertTrue(policy(.provisional).canSubmit)
         XCTAssertEqual(policy(alerts: .disabled).summary, "Banners and alerts are off in macOS.")
         XCTAssertEqual(policy(style: .none).summary, "Banners and alerts are off in macOS.")
@@ -46,6 +46,23 @@ final class NotificationReadinessTests: XCTestCase {
         XCTAssertEqual(all.compactMap { $0 as? NSButton }.first { $0.title == "Send Test" }?.isEnabled, true)
         controls.apply(policy(.denied))
         XCTAssertEqual(all.compactMap { $0 as? NSButton }.first { $0.title == "Send Test" }?.isEnabled, false)
+    }
+
+    @MainActor func testAlertRowsHaveAccessibleThresholdsAndIndependentValues() throws {
+        var changed: NotificationPreferences?
+        let saved = NotificationPreferences(started: false, soon: true, target: false, full: true)
+        let controls = NotificationControls(target: NSApplication.shared, enable: #selector(NSApplication.terminate(_:)),
+            test: #selector(NSApplication.terminate(_:)), alerts: saved, onAlertsChange: { changed = $0 }, readSettings: { _ in })
+        func descendants(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(descendants) }
+        let switches = descendants(controls.view).compactMap { $0 as? NSSwitch }
+        XCTAssertEqual(switches.compactMap { $0.accessibilityLabel() }, AlertKind.allCases.map(\.title))
+        XCTAssertEqual(switches.map { $0.state }, [.off, .on, .off, .on])
+        let target = try XCTUnwrap(switches.first { $0.accessibilityLabel() == AlertKind.target.title })
+        target.state = .on
+        XCTAssertTrue(target.sendAction(target.action, to: target.target))
+        XCTAssertEqual(changed, NotificationPreferences(started: false, soon: true, target: true, full: true))
+        controls.apply(policy(.denied))
+        XCTAssertTrue(switches.allSatisfy(\.isEnabled), "Preferences should remain editable without permission.")
     }
 
     @MainActor func testFeedbackShowsTheSpecificNextStepWithoutWaitingForTelemetry() throws {
