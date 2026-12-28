@@ -10,23 +10,26 @@ final class DashboardPage: NSScrollView {
     private let document = TopDownDocument()
     private let stack = NSStackView()
     private var fitting = false
+    private var topInset: NSLayoutConstraint!
+    var centersShortContent = false
 
     init() {
         super.init(frame: .zero)
         hasVerticalScroller = true
         autohidesScrollers = true
         drawsBackground = false
-        document.frame = NSRect(x: 0, y: 0, width: 500, height: 430)
+        document.frame = DashboardStyle.initialContentRect
         documentView = document
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 20
         stack.translatesAutoresizingMaskIntoConstraints = false
         document.addSubview(stack)
+        topInset = stack.topAnchor.constraint(equalTo: document.topAnchor, constant: 16)
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: document.leadingAnchor, constant: 20),
             stack.trailingAnchor.constraint(equalTo: document.trailingAnchor, constant: -20),
-            stack.topAnchor.constraint(equalTo: document.topAnchor, constant: 16)
+            topInset
         ])
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -51,7 +54,10 @@ final class DashboardPage: NSScrollView {
             let width = contentSize.width
             document.setFrameSize(NSSize(width: width, height: document.frame.height))
             document.layoutSubtreeIfNeeded()
-            let height = max(contentSize.height, ceil(stack.fittingSize.height) + 36)
+            let contentHeight = ceil(stack.fittingSize.height)
+            let height = max(contentSize.height, contentHeight + 36)
+            let inset = centersShortContent ? max(16, (height - contentHeight) / 2) : 16
+            if topInset.constant != inset { topInset.constant = inset }
             document.setFrameSize(NSSize(width: width, height: height))
             if width == contentSize.width { break }
         }
@@ -59,6 +65,8 @@ final class DashboardPage: NSScrollView {
 }
 
 enum DashboardStyle {
+    static let initialContentRect = NSRect(x: 0, y: 0, width: 500, height: 370)
+
     static func title(_ string: String) -> NSTextField {
         let label = NSTextField(labelWithString: string)
         label.font = .preferredFont(forTextStyle: .headline)

@@ -14,6 +14,7 @@ final class DeviceCards {
     private let announce: (String) -> Void
     private let isActive: (NSView) -> Bool
     private var hasUpdated = false
+    var showsEmptyState: Bool { hasUpdated && orderedIDs.isEmpty && lastCollectionMessage == nil }
 
     init(announce: @escaping (String) -> Void = { message in
         NSAccessibility.post(element: NSApplication.shared, notification: .announcementRequested,
@@ -32,7 +33,7 @@ final class DeviceCards {
         let emptyHint = NSTextField(wrappingLabelWithString: "Connect a Magic Keyboard or Magic Mouse.")
         emptyHint.alignment = .center; emptyHint.textColor = .secondaryLabelColor
         empty.orientation = .vertical; empty.alignment = .centerX; empty.spacing = 6
-        empty.edgeInsets = NSEdgeInsets(top: 40, left: 6, bottom: 26, right: 6)
+        empty.edgeInsets = NSEdgeInsets(top: 10, left: 6, bottom: 10, right: 6)
         for item in [icon, emptyTitle, emptyHint] { empty.addArrangedSubview(item) }
         empty.setCustomSpacing(12, after: icon)
         emptyHint.widthAnchor.constraint(lessThanOrEqualTo: empty.widthAnchor, constant: -12).isActive = true

@@ -7,6 +7,23 @@ import XCTest
 final class DashboardNavigationTests: XCTestCase {
     private func descendants(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(descendants) }
 
+    func testEmptyAccessoriesAreCenteredInTheCurrentViewport() throws {
+        let action = #selector(NSApplication.terminate(_:))
+        let controller = ControlsWindow(target: NSApplication.shared, enable: action, test: action, updates: action,
+            loginSettings: action, quit: action, preferences: MenuBarPreferences(), alerts: NotificationPreferences(),
+            onChange: { _ in }, onAlertsChange: { _ in }, onLoginChange: { _ in }, notificationSettingsReader: { _ in })
+        let window = try XCTUnwrap(controller.window), host = try XCTUnwrap(window.contentView)
+        defer { window.close() }
+        controller.update(readings: [], diagnostic: "")
+        for height: CGFloat in [370, 520] {
+            window.setContentSize(NSSize(width: 500, height: height))
+            host.layoutSubtreeIfNeeded()
+            let page = try XCTUnwrap(descendants(host).compactMap { $0 as? DashboardPage }.first { !$0.isHidden })
+            let caption = try XCTUnwrap(descendants(page).compactMap { $0 as? NSTextField }.first { $0.stringValue == "No Magic accessories detected" })
+            XCTAssertEqual(page.bounds.midY, caption.convert(caption.bounds, to: page).midY, accuracy: 17)
+        }
+    }
+
     func testPercentageAndMuteUseStableTrailingColumnsForDifferentAccessoryNames() throws {
         let action = #selector(NSApplication.terminate(_:))
         let controller = ControlsWindow(target: NSApplication.shared, enable: action, test: action, updates: action,

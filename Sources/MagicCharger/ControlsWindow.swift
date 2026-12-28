@@ -52,7 +52,7 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
         onPreferencesChange = onChange
         notifications = NotificationControls(target: target, enable: enable, test: test, alerts: alerts, onAlertsChange: onAlertsChange, readSettings: notificationSettingsReader)
         general = GeneralControls(target: target, updates: updates, loginSettings: loginSettings, onLoginChange: onLoginChange)
-        let window = DashboardWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 430),
+        let window = DashboardWindow(contentRect: DashboardStyle.initialContentRect,
                               styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = "Magic Charger"
         window.isReleasedWhenClosed = false
@@ -140,6 +140,7 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
     func update(readings: [Reading], diagnostic: String, deviceSettings: DeviceSettings? = nil, collectionMessage: String? = nil) {
         self.diagnostic = diagnostic
         if devices.update(readings, settings: deviceSettings, collectionMessage: collectionMessage) {
+            accessoriesPage.centersShortContent = devices.showsEmptyState
             resizeForContent()
         }
     }
