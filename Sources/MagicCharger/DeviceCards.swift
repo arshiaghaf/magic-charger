@@ -7,7 +7,7 @@ final class DeviceCards {
     private var cards: [String: DeviceCard] = [:]
     private var orderedIDs: [String] = []
     private let empty = NSStackView()
-    private let collectionNotice = NSTextField(wrappingLabelWithString: "")
+    private let collectionNotice = NSTextField(wrappingLabelWithString: "Checking accessories…")
     private var lastCollectionMessage: String?
     private let onMuteChange: MuteChange
     private let announce: (String) -> Void
@@ -35,7 +35,8 @@ final class DeviceCards {
         for item in [icon, emptyTitle, emptyHint] { empty.addArrangedSubview(item) }
         empty.setCustomSpacing(12, after: icon)
         emptyHint.widthAnchor.constraint(lessThanOrEqualTo: empty.widthAnchor, constant: -12).isActive = true
-        collectionNotice.font = .preferredFont(forTextStyle: .body); collectionNotice.isHidden = true
+        empty.isHidden = true
+        collectionNotice.font = .preferredFont(forTextStyle: .body); collectionNotice.textColor = .secondaryLabelColor
         view.addArrangedSubview(collectionNotice)
         collectionNotice.widthAnchor.constraint(equalTo: view.widthAnchor).isActive = true
         view.addArrangedSubview(empty)
@@ -46,10 +47,10 @@ final class DeviceCards {
     @discardableResult
     func update(_ readings: [Reading], settings: DeviceSettings? = nil, collectionMessage: String? = nil) -> Bool {
         var needsLayout = !hasUpdated || collectionMessage != lastCollectionMessage
-        let active = hasUpdated && isActive(view)
+        let active = hasUpdated && !view.isHiddenOrHasHiddenAncestor && isActive(view)
         let shouldAnnounce = active && collectionMessage == nil && lastCollectionMessage == nil
         defer { hasUpdated = true; lastCollectionMessage = collectionMessage }
-        if collectionMessage != lastCollectionMessage {
+        if !hasUpdated || collectionMessage != lastCollectionMessage {
             collectionNotice.stringValue = collectionMessage ?? ""
             collectionNotice.isHidden = collectionMessage == nil
         }
