@@ -102,7 +102,11 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
         settingsPage.append(footer)
         accessoriesPage.append(devices.view)
 
-        let header = NSStackView(views: [destinationControl])
+        let updateStrip = general.availableUpdateView
+        let header = NSStackView(views: [destinationControl, updateStrip])
+        header.spacing = 10
+        header.setContentHuggingPriority(.required, for: .vertical)
+        updateStrip.widthAnchor.constraint(equalTo: header.widthAnchor, constant: -40).isActive = true
         header.orientation = .vertical; header.alignment = .centerX
         header.edgeInsets = NSEdgeInsets(top: 8, left: 20, bottom: 6, right: 20)
         let pages = NSView()
@@ -127,6 +131,7 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
         window.contentMinSize = NSSize(width: 360, height: 300)
         window.autorecalculatesKeyViewLoop = true
         window.delegate = self
+        general.onLayoutChange = { [weak self] in self?.resizeForContent() }
         resizeForContent()
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -142,6 +147,8 @@ final class ControlsWindow: NSWindowController, NSWindowDelegate {
         general.updateLogin(status: status, feedback: feedback)
         resizeForContent()
     }
+
+    func updateAvailability(_ availability: AppUpdateAvailability?) { general.updateAvailability(availability) }
 
     func configureUpdates(_ controller: SPUStandardUpdaterController) {
         general.configureUpdates(controller)

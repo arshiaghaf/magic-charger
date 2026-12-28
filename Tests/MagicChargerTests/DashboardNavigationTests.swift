@@ -1,4 +1,5 @@
 import AppKit
+import Sparkle
 import XCTest
 @testable import MagicCharger
 
@@ -14,6 +15,34 @@ final class DashboardNavigationTests: XCTestCase {
         let group = DashboardStyle.group([row])
         group.widthAnchor.constraint(equalToConstant: 298).isActive = true
         XCTAssertGreaterThanOrEqual(group.fittingSize.height, label.intrinsicContentSize.height + button.intrinsicContentSize.height + 28)
+    }
+
+    func testAvailableUpdateIsPinnedAcrossDestinationsAndDisappearsWithoutResizingWindow() throws {
+        let action = #selector(NSApplication.terminate(_:))
+        let controller = ControlsWindow(target: NSApplication.shared, enable: action, test: action, updates: action,
+            loginSettings: action, quit: action, preferences: MenuBarPreferences(), alerts: NotificationPreferences(),
+            onChange: { _ in }, onAlertsChange: { _ in }, onLoginChange: { _ in }, notificationSettingsReader: { _ in })
+        let window = try XCTUnwrap(controller.window), host = try XCTUnwrap(window.contentView)
+        defer { window.close() }
+        window.setContentSize(NSSize(width: 360, height: 300))
+        let devices = try XCTUnwrap(descendants(host).compactMap { $0 as? DashboardPage }.first { !$0.isHidden })
+        let heightBeforeOffer = devices.bounds.height
+        controller.updateAvailability(AppUpdateAvailability(version: "2026.1228.3", stage: .notDownloaded, informationOnly: false))
+        for page in [ControlsWindow.Destination.accessories, .settings] {
+            controller.show(page)
+            let button = try XCTUnwrap(descendants(host).compactMap { $0 as? NSButton }.first { $0.title == "Download Update…" })
+            XCTAssertFalse(button.isHiddenOrHasHiddenAncestor)
+            let scroll = try XCTUnwrap(descendants(host).compactMap { $0 as? DashboardPage }.first { !$0.isHidden })
+            let actionFrame = button.convert(button.bounds, to: host)
+            XCTAssertGreaterThan(actionFrame.height, 12)
+            XCTAssertTrue(host.bounds.contains(actionFrame))
+            XCTAssertGreaterThanOrEqual(actionFrame.minY, scroll.convert(scroll.bounds, to: host).maxY)
+        }
+        controller.updateAvailability(nil)
+        controller.show(.accessories)
+        XCTAssertEqual(window.contentLayoutRect.size, NSSize(width: 360, height: 300))
+        XCTAssertEqual(devices.bounds.height, heightBeforeOffer, accuracy: 1)
+        XCTAssertFalse(descendants(host).compactMap { $0 as? NSButton }.contains { !$0.isHiddenOrHasHiddenAncestor && $0.title == "Download Update…" })
     }
 
     private final class Actions: NSObject {
