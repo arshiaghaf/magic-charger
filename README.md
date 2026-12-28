@@ -21,7 +21,7 @@ The controls window lets you choose which menu-bar elements and alerts to show, 
 - Offers independent Charging Started, Unplug Soon (78%), Unplug Reminder (80%), and Fully Charged (100%) alerts; the 80% reminder prompts you to unplug to help preserve long-term battery health
 - Consumes skipped and disabled alert milestones so old readings do not trigger later reminders
 - Keeps controls, notification settings, a test notification, and Quit available when the menu bar is empty
-- Checks for app updates through Sparkle in the release build
+- Checks for app updates through Sparkle in the release build, with optional automatic checks and user-approved installation
 
 ## Install
 
@@ -46,7 +46,7 @@ sh build-app.sh
 open "build/Magic Charger.app"
 ```
 
-The script builds an ad-hoc signed local app. It uses an explicitly supplied `DEVELOPER_DIR`, otherwise an installed Xcode in `/Applications/Xcode.app`, otherwise the active developer selection. It does not change the global selection. Use `CONFIGURATION=release sh build-app.sh` for an optimized local build; the default is debug. Run `swift test` with the same compatible developer directory for deterministic checks.
+The script builds an ad-hoc signed local app, with a link to GitHub Releases rather than the in-app updater. It uses an explicitly supplied `DEVELOPER_DIR`, otherwise an installed Xcode in `/Applications/Xcode.app`, otherwise the active developer selection. It does not change the global selection. Use `CONFIGURATION=release sh build-app.sh` for an optimized local build; the default is debug. Run `swift test` with the same compatible developer directory for deterministic checks.
 
 ## Limitations
 
@@ -95,6 +95,6 @@ CI builds and tests the app and verifies bundle packaging. It cannot validate ph
 
 ## License
 
-Magic Charger software and documentation, including compiled and generated forms, are licensed under the [MIT License](LICENSE). The app icon and DMG background artwork are [reserved separately](ARTWORK.md); the runtime SF Symbol belongs to Apple.
+Magic Charger software and documentation, including compiled and generated forms, are licensed under the [MIT License](LICENSE). The app icon and DMG background artwork are [reserved separately](ARTWORK.md); some imagery and the runtime SF Symbol belong to Apple. The release bundle includes the upstream [Sparkle license and third-party notices](https://github.com/sparkle-project/Sparkle/blob/2.11.1/LICENSE).
 
 Copyright (c) 2026 Arshia Ghaf.

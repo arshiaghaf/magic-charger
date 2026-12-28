@@ -1,9 +1,13 @@
 # Changelog
 
-This records source-preview changes. Magic Charger has no downloadable release yet.
+This records public releases and historical source previews.
 
-## Unreleased
+## 0.1.0
 
+- First signed and notarized Apple silicon release for macOS 14 and later.
+- Native menu-bar charging status, independent per-accessory reminders and notification controls.
+- Optional automatic update checks and user-approved installation through Sparkle.
+- Permanent direct download and Homebrew installation.
 - Added public contribution guidance, device validation checklist and issue templates.
 
 ## 0.1 source preview — 2026-10-21
