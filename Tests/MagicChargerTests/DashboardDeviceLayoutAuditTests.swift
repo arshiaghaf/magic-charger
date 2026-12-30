@@ -4,6 +4,35 @@ import XCTest
 
 @MainActor
 final class DashboardDeviceLayoutAuditTests: XCTestCase {
+    func testTitlesStayFixedAcrossCableTransitions() throws {
+        let cards = DeviceCards(announce: { _ in })
+        func fields(_ view: NSView) -> [NSTextField] {
+            view.subviews.compactMap { $0 as? NSTextField } + view.subviews.flatMap(fields)
+        }
+        for (width, title): (CGFloat, String) in [(296, "Magic Mouse 1"), (296, "Magic Keyboard 1"), (386, "Magic Keyboard 1"), (436, "Magic Mouse 1")] {
+            cards.updateLayout(availableWidth: width)
+            cards.view.frame = NSRect(x: 0, y: 0, width: width, height: 88)
+            var origin: NSPoint?
+            for state in [Charging.idle, .unknown, .charging, .unknown, .idle] {
+                let reading = Reading(id: title, name: title, symbol: title.contains("Keyboard") ? "keyboard" : "magicmouse",
+                                      percent: 99, state: state, sampled: Date(), evidence: "fixture")
+                var settings = DeviceSettings()
+                settings.register([reading])
+                cards.update([reading], settings: settings)
+                cards.view.layoutSubtreeIfNeeded()
+                let labels = fields(cards.view)
+                let expected = state == .charging ? title + " ⚡️" : title
+                let name = try XCTUnwrap(labels.first { $0.stringValue == expected }, "expected \(expected) at \(width) got \(labels.map { $0.stringValue })")
+                let frame = name.convert(name.bounds, to: cards.view)
+                XCTAssertEqual(name.convert(name.alignmentRect(forFrame: name.bounds), to: cards.view).minX,
+                               width < 360 ? 48 : 80, accuracy: 0.5)
+                if let origin { XCTAssertEqual(frame.origin, origin) }
+                origin = frame.origin
+                XCTAssertTrue(name.superview === labels.first { $0.stringValue == "99%" }?.superview)
+            }
+        }
+    }
+
     func testNarrowAccessoriesAcrossThemesAndTelemetryStates() throws {
         let app = NSApplication.shared
         let action = #selector(NSApplication.terminate(_:))

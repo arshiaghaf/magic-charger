@@ -66,8 +66,8 @@ extension AppDelegate {
                 return
             }
             let content = UNMutableNotificationContent()
-            content.title = "Magic Charger — Test Notification"
-            content.body = "This is a user-requested notification test. No battery threshold was crossed."
+            content.title = "Test notification"
+            content.body = "Charging alerts will look like this. This test doesn’t change your battery readings."
             content.sound = .default
             self.center.add(UNNotificationRequest(identifier: "test-" + UUID().uuidString, content: content, trigger: nil)) { error in
                 DispatchQueue.main.async {

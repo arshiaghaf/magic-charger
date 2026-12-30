@@ -47,7 +47,9 @@ final class DeviceControlsIntegrationTests: XCTestCase {
         defer { controller.window?.close() }
         update(controller, [b, a], from: target)
         let first = try mute("Magic Mouse 1", in: controller), second = try mute("Magic Mouse 2", in: controller)
+        XCTAssertEqual(first.toolTip, "Mute alerts for Magic Mouse 1")
         first.performClick(nil)
+        XCTAssertEqual(first.toolTip, "Unmute alerts for Magic Mouse 1")
         XCTAssertEqual(target.commands.map { $0.0 }, [a.id]); XCTAssertTrue(target.commands[0].1)
         XCTAssertTrue(target.deviceSettings.isMuted(a.id)); XCTAssertFalse(target.deviceSettings.isMuted(b.id))
         update(controller, [reading(b.id, percent: 81), reading(a.id, percent: 80)], from: target)
@@ -55,6 +57,7 @@ final class DeviceControlsIntegrationTests: XCTestCase {
         XCTAssertTrue(try mute("Magic Mouse 2", in: controller) === second)
         XCTAssertEqual(first.state, .on); XCTAssertEqual(second.state, .off)
         first.performClick(nil)
+        XCTAssertEqual(first.toolTip, "Mute alerts for Magic Mouse 1")
         XCTAssertFalse(target.deviceSettings.isMuted(a.id)); XCTAssertFalse(target.commands[1].1)
         let fields = descendants(try XCTUnwrap(controller.window?.contentView)).compactMap { $0 as? NSTextField }
         XCTAssertFalse(fields.contains { $0.stringValue.contains("personal name") })
@@ -95,7 +98,7 @@ final class DeviceControlsIntegrationTests: XCTestCase {
         button.performClick(nil)
         XCTAssertTrue(target.deviceSettings.isMuted(accessory.id))
         let fields = descendants(try XCTUnwrap(controller.window?.contentView)).compactMap { $0 as? NSTextField }
-        XCTAssertTrue(fields.contains { !$0.isHiddenOrHasHiddenAncestor && $0.stringValue == "Temporary choice · may reset after reconnecting or quitting." })
+        XCTAssertTrue(fields.contains { !$0.isHiddenOrHasHiddenAncestor && $0.stringValue == "Alerts may turn back on when you reconnect or reopen the app." })
         let reply = try XCTUnwrap(target.policyReplies.first)
         reply(NotificationReadiness(authorization: .provisional, alerts: .disabled, style: .none,
             notificationCenter: .enabled, sound: .disabled, scheduledDelivery: .disabled))

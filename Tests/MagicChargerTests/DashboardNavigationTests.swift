@@ -7,6 +7,50 @@ import XCTest
 final class DashboardNavigationTests: XCTestCase {
     private func descendants(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(descendants) }
 
+    func testDarkCanvasUsesEightBitSRGBNearBlack() throws {
+        let dark = try XCTUnwrap(NSAppearance(named: .darkAqua))
+        dark.performAsCurrentDrawingAppearance {
+            let color = DashboardStyle.windowBackground.usingColorSpace(.sRGB)
+            XCTAssertEqual(color?.redComponent ?? -1, 8.0 / 255, accuracy: 0.0001)
+            XCTAssertEqual(color?.greenComponent, color?.redComponent)
+            XCTAssertEqual(color?.blueComponent, color?.redComponent)
+            XCTAssertEqual(color?.alphaComponent, 1)
+        }
+    }
+
+    func testMenuSummaryAndKeyboardCommands() throws {
+        let target = NSApplication.shared
+        let menu = MenuBarPresenter.menu(name: "Accessory", status: "Charging", level: "80%", target: target)
+        let summary = try XCTUnwrap(menu.items.first)
+        let label = try XCTUnwrap(summary.view?.subviews.first as? NSTextField)
+        XCTAssertEqual(label.stringValue, "Accessory")
+        XCTAssertEqual(summary.title, "Accessory · Charging · 80%")
+        XCTAssertEqual(summary.view?.subviews.compactMap { ($0 as? NSTextField)?.stringValue }, ["Accessory", "Charging", "80%"])
+        XCTAssertNil(summary.action)
+        let commands = menu.items.filter { $0.action != nil }
+        XCTAssertEqual(commands.map(\.keyEquivalent), ["1", ",", "q"])
+        XCTAssertTrue(commands.allSatisfy { $0.target === target })
+    }
+
+    func testReportRemainsSelectableAndFitsNarrowWindow() throws {
+        _ = NSApplication.shared
+        let parent = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 300),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        parent.isReleasedWhenClosed = false
+        defer { parent.close() }
+        let sheet = InformationSheet(parent: parent, report: "Battery details")
+        let host = try XCTUnwrap(sheet.contentView)
+        host.layoutSubtreeIfNeeded()
+        let text = try XCTUnwrap(descendants(host).compactMap { $0 as? NSTextView }.first)
+        XCTAssertTrue(text.isSelectable)
+        XCTAssertFalse(text.isEditable)
+        XCTAssertEqual(text.string, "Battery details")
+        let scroll = try XCTUnwrap(text.enclosingScrollView)
+        let done = try XCTUnwrap(host.subviews.compactMap { $0 as? NSButton }.first)
+        XCTAssertFalse(scroll.frame.intersects(done.frame))
+        XCTAssertEqual(scroll.frame.maxX, done.alignmentRect(forFrame: done.frame).maxX, accuracy: 1)
+    }
+
     func testEmptyAccessoriesAreCenteredInTheCurrentViewport() throws {
         let action = #selector(NSApplication.terminate(_:))
         let controller = ControlsWindow(target: NSApplication.shared, enable: action, test: action, updates: action,
@@ -43,6 +87,11 @@ final class DashboardNavigationTests: XCTestCase {
         let positions = try cards.map { card in
             let button = try XCTUnwrap(descendants(card).compactMap { $0 as? NSButton }.first)
             let percentage = try XCTUnwrap(descendants(card).compactMap { $0 as? NSTextField }.first { $0.stringValue.hasSuffix("%") })
+            let name = try XCTUnwrap(descendants(card).compactMap { $0 as? NSTextField }.first { $0.stringValue.hasPrefix("Magic ") })
+            let nameRect = name.convert(name.bounds, to: card)
+            let numberRect = percentage.convert(percentage.bounds, to: card)
+            XCTAssertEqual(nameRect.minY, numberRect.minY, accuracy: 0.5)
+            XCTAssertEqual(nameRect.maxY, numberRect.maxY, accuracy: 0.5)
             let buttonFrame = button.convert(button.bounds, to: card)
             XCTAssertEqual(card.bounds.maxX, buttonFrame.maxX, accuracy: 1)
             let numericRail = percentage.convert(percentage.alignmentRect(forFrame: percentage.bounds), to: card).maxX
@@ -56,6 +105,33 @@ final class DashboardNavigationTests: XCTestCase {
         let cell = try XCTUnwrap(keyboard.cell)
         XCTAssertLessThanOrEqual(cell.cellSize(forBounds: keyboard.bounds).height, cell.cellSize.height + 1)
 
+    }
+
+    func testMiniMenuBarFallsBackToAnExampleAndFitsEveryValidChoice() {
+        _ = NSApplication.shared
+        let bar = MenuBarPreview()
+        let reading = Reading(id: "fixture", name: "Magic Mouse", symbol: "magicmouse", percent: 100,
+                              state: .charging, sampled: Date(), evidence: "fixture")
+        for width: CGFloat in [296, 436] {
+            bar.frame.size = NSSize(width: width, height: 34)
+            for readings in [[reading], []] {
+                bar.update(readings: readings)
+                for mask in 1...7 {
+                    let choices = MenuBarPreferences(deviceGlyph: mask & 1 != 0, percentage: mask & 2 != 0,
+                                                     statusEmoji: mask & 4 != 0)
+                    bar.update(preferences: choices)
+                    bar.layoutSubtreeIfNeeded()
+                    let views = bar.subviews.filter { !$0.isHidden }.sorted { $0.frame.minX < $1.frame.minX }
+                    let labels = views.compactMap { ($0 as? NSTextField)?.stringValue }
+                    XCTAssertTrue(labels.contains(readings.isEmpty ? "Example" : "Preview"))
+                    let title = MenuBarContent.title(level: readings.isEmpty ? "82%" : "100%",
+                                                     full: !readings.isEmpty, preferences: choices)
+                    if !title.isEmpty { XCTAssertTrue(labels.contains(title)) }
+                    for view in views { XCTAssertTrue(bar.bounds.contains(view.frame)) }
+                    for (a, b) in zip(views, views.dropFirst()) { XCTAssertLessThanOrEqual(a.frame.maxX, b.frame.minX) }
+                }
+            }
+        }
     }
 
     func testSettingsMenuBarRedlinesAndMinimumVisibleItemAtNarrowAndDefaultWidth() throws {
@@ -98,7 +174,11 @@ final class DashboardNavigationTests: XCTestCase {
             for toggle in allToggles {
                 XCTAssertEqual(toggle.convert(toggle.bounds, to: document).maxX, document.bounds.width - DashboardStyle.outerInset, accuracy: 1)
             }
-            let thresholdFields = descendants(document).compactMap { $0 as? NSTextField }.filter { $0.stringValue.hasSuffix("%") && !$0.isHiddenOrHasHiddenAncestor }
+            let preview = try XCTUnwrap(descendants(document).compactMap { $0 as? MenuBarPreview }.first)
+            let previewRect = preview.convert(preview.bounds, to: document)
+            XCTAssertEqual(previewRect.maxX, document.bounds.width - DashboardStyle.outerInset, accuracy: 1)
+            XCTAssertLessThan(previewRect.maxY, switches[0].convert(switches[0].bounds, to: document).minY)
+            let thresholdFields = descendants(document).filter { !$0.isDescendant(of: preview) }.compactMap { $0 as? NSTextField }.filter { $0.stringValue.hasSuffix("%") && !$0.isHiddenOrHasHiddenAncestor }
             XCTAssertEqual(thresholdFields.count, 3)
             for field in thresholdFields {
                 let numericRail = field.convert(field.alignmentRect(forFrame: field.bounds), to: document).maxX
@@ -168,8 +248,8 @@ final class DashboardNavigationTests: XCTestCase {
             onChange: { _ in }, onAlertsChange: { _ in }, onLoginChange: { _ in }, notificationSettingsReader: { _ in })
         let window = try XCTUnwrap(controller.window)
         defer { window.close() }
-        func pressCommand(_ character: String) throws {
-            let event = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command,
+        func pressCommand(_ character: String, modifiers: NSEvent.ModifierFlags = .command) throws {
+            let event = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: modifiers,
                 timestamp: 0, windowNumber: window.windowNumber, context: nil, characters: character,
                 charactersIgnoringModifiers: character, isARepeat: false, keyCode: 0))
             XCTAssertTrue(window.performKeyEquivalent(with: event))
@@ -184,6 +264,9 @@ final class DashboardNavigationTests: XCTestCase {
             let selector = try XCTUnwrap(descendants(try XCTUnwrap(window.contentView)).compactMap { $0 as? NSSegmentedControl }.first)
             XCTAssertEqual(selector.selectedSegment, ControlsWindow.Destination.settings.rawValue)
         }
+        try pressCommand("1", modifiers: [.command, .capsLock])
+        try pressCommand("w")
+        XCTAssertEqual(actions.quitCount, 1)
     }
 
     func testNavigationPreservesDeviceIdentityScrollPositionAndWindowSize() throws {

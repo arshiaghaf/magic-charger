@@ -9,12 +9,12 @@ struct NotificationCopy {
     static func milestone(name: String, percent: Int?, threshold: Int) -> Self {
         switch threshold {
         case 78:
-            return Self(title: "\(name) reached 78%", body: "Get ready to unplug soon.")
+            return Self(title: "\(name) reached 78%", body: "Almost at 80%. You can unplug soon.")
         case 80:
-            return Self(title: "\(name) reached 80%", body: "Unplug to preserve battery life.")
+            return Self(title: "\(name) reached 80%", body: "You can unplug now.")
         case 100:
             return Self(title: "\(name) is fully charged",
-                body: "You can leave it plugged in. There’s no need to unplug right away.")
+                body: "You can unplug whenever you’re ready.")
         default:
             return Self(title: "\(name) reached \(threshold)%",
                 body: "Battery is currently \(percent ?? threshold)%. You can unplug it when convenient.")
@@ -23,17 +23,17 @@ struct NotificationCopy {
 }
 
 enum NotificationFeedback: String {
-    case testNeedsPermission = "Test not sent. Click Enable Notifications and answer the macOS prompt first."
+    case testNeedsPermission = "Test not sent. Choose Enable Notifications, then allow alerts."
     case testBlocked = "Test not sent. Allow notifications for Magic Charger in Notification Settings."
-    case testSubmitted = "Test submitted to macOS. Submission does not confirm a banner or sound. Check Notification Center and macOS settings."
-    case testFailed = "Test submission failed. Check notification settings."
-    case permissionFailed = "Notification permission request failed. See System Settings > Notifications."
+    case testSubmitted = "Test submitted to macOS. Check Notification Center if you don’t see a banner or hear a sound."
+    case testFailed = "Couldn’t send the test. Check Notifications in System Settings."
+    case permissionFailed = "The permission request failed. Open Notifications in System Settings."
     case openSettings = "Open Notifications in System Settings and select Magic Charger."
     case settingsFailed = "System Settings could not be opened. Open Notifications manually."
     case automaticCanceled = "Automatic alert canceled: charging evidence or notification choice changed."
     case automaticBlocked = "Automatic alert not submitted: notification permission unavailable."
     case automaticSubmitted = "Automatic notification submitted to macOS."
-    case automaticFailed = "Automatic notification submission failed; check notification settings."
+    case automaticFailed = "Couldn’t send a charging alert. Check Notifications in System Settings."
 
     var inlineMessage: String? {
         switch self {

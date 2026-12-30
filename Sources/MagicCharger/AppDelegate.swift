@@ -82,7 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
         let activeCount = menuBar.update(readings, preferences: displayPreferences, target: self)
         schedulePolling(activeCount == 0 ? 30 : 10)
-        var diagnostic = readings.isEmpty ? (outcome.message ?? "No supported accessories detected.\nMonitoring every 30 seconds.") : readings.map { "\($0.name): \($0.percent.map { "\($0)%" } ?? "unknown") — \($0.state.rawValue)\n\($0.evidence)" }.joined(separator: "\n\n")
+        var diagnostic = readings.isEmpty ? (outcome.message ?? "No supported accessories detected.\nMonitoring every 30 seconds.") : readings.sorted { $0.name < $1.name }.map { "\($0.name): \($0.percent.map { "\($0)%" } ?? "unknown") — \($0.state.rawValue)\n\($0.evidence)" }.joined(separator: "\n\n")
         diagnostic += "\n\nMenu-bar items: \(activeCount); polling: \(Int(pollInterval)) seconds.\n" + starts.lastDecisions.joined(separator: "\n")
         controls.update(readings: readings, diagnostic: diagnostic, deviceSettings: deviceSettings, collectionMessage: outcome.message)
         let signature = engine.sessions.sorted { $0.key < $1.key }.map {
@@ -130,6 +130,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let releases = URL(string: "https://github.com/arshiaghaf/magic-charger/releases")!
         controls.updateFeedbackForUpdates(NSWorkspace.shared.open(releases) ? "" : "Couldn’t open the releases page. Try again from your browser.")
     }
+    @objc func showAccessories() { presentDashboard(.accessories) }
     @objc func showSettings() { presentDashboard(.settings) }
 
     private func presentDashboard(_ destination: ControlsWindow.Destination?) {

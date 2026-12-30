@@ -8,10 +8,12 @@ final class HelpControls: NSObject {
     var onLayoutChange: (() -> Void)?
 
     override init() {
-        button.bezelStyle = .inline
+        button.isBordered = false
+        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 30).isActive = true
+        button.widthAnchor.constraint(greaterThanOrEqualToConstant: 36).isActive = true
         button.setAccessibilityLabel("Help")
         button.font = .systemFont(ofSize: 14, weight: .medium)
-        button.controlSize = .regular
+        button.controlSize = .large
         button.imagePosition = .imageOnly
         button.imageHugsTitle = true
         button.setAccessibilityHelp("Expand or collapse help for charging, accessories and notifications.")
@@ -20,9 +22,9 @@ final class HelpControls: NSObject {
         topics.alignment = .leading
         topics.spacing = 14
         let entries = [
-            ("Background monitoring", "Monitoring continues with the window closed. Reopen Magic Charger from Finder or Spotlight. The menu bar shows confirmed charging only. Magic Charger cannot stop charging automatically."),
-            ("Accessory not listed?", "Connect the accessory and check its charge. Unsupported or stale readings may be unavailable. Muting affects alerts only."),
-            ("Missing an alert?", "Check the alert switches and notification settings. Focus, screen sharing and scheduled delivery can silence or delay banners.")
+            ("Background monitoring", "Monitoring continues when you close this window. Reopen Magic Charger from Finder or Spotlight. To stop monitoring, quit the app. Magic Charger cannot stop charging automatically."),
+            ("Accessory not listed?", "Check that your Magic Keyboard or Magic Mouse is on and connected to this Mac."),
+            ("Missing an alert?", "Check for a crossed-out bell beside the accessory. Review Notifications above. Focus, screen sharing, or scheduled delivery can delay or hide banners.")
         ]
         for (title, body) in entries {
             let heading = NSTextField(labelWithString: title)
@@ -40,9 +42,10 @@ final class HelpControls: NSObject {
             text.widthAnchor.constraint(equalTo: group.widthAnchor).isActive = true
         }
         topics.isHidden = true
-        let heading = DashboardStyle.title("Help")
+        let heading = DashboardStyle.sectionHeading("Help", symbol: "questionmark.circle")
         heading.setAccessibilityElement(false)
         let disclosure = DashboardStyle.settingRow(label: heading, controls: [button])
+        disclosure.activate(button)
         view = NSStackView(views: [disclosure, topics])
         view.orientation = .vertical
         view.alignment = .leading
