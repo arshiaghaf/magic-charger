@@ -5,6 +5,57 @@ import ServiceManagement
 
 @MainActor
 final class ControlsLayoutTests: XCTestCase {
+    func testDefaultAndCustomNavigationHeights() throws {
+        let action = #selector(NSApplication.terminate(_:))
+        let controller = ControlsWindow(target: NSApplication.shared, enable: action, test: action,
+            updates: action, loginSettings: action, quit: action, preferences: MenuBarPreferences(),
+            alerts: NotificationPreferences(), onChange: { _ in }, onAlertsChange: { _ in }, onLoginChange: { _ in })
+        let window = try XCTUnwrap(controller.window)
+        defer { window.close() }
+        let initial = window.frame
+        controller.show(.settings)
+        if let visible = window.screen?.visibleFrame, initial.minY - visible.minY > 180 {
+            XCTAssertGreaterThan(window.frame.height, initial.height)
+            XCTAssertGreaterThanOrEqual(window.frame.minY, visible.minY)
+        }
+        XCTAssertEqual(window.frame.maxY, initial.maxY, accuracy: 1)
+        controller.show(.accessories)
+        XCTAssertEqual(window.frame.size, initial.size)
+        let readings = ["keyboard", "magicmouse"].map {
+            Reading(id: $0, name: $0, symbol: $0, percent: 99, state: .idle, sampled: Date(), evidence: "fixture")
+        }
+        var devices = DeviceSettings()
+        devices.register(readings)
+        controller.update(readings: readings, diagnostic: "", deviceSettings: devices)
+        controller.notifications.apply(NotificationReadiness(authorization: .notDetermined, alerts: .disabled,
+            style: .none, notificationCenter: .disabled, sound: .disabled, scheduledDelivery: .disabled))
+        func descendants(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(descendants) }
+        for size in [NSSize(width: 360, height: 300), NSSize(width: 500, height: 340), NSSize(width: 540, height: 500)] {
+            window.setContentSize(size)
+            let custom = window.frame.size
+            for destination in [ControlsWindow.Destination.settings, .accessories] {
+                controller.show(destination)
+                let host = try XCTUnwrap(window.contentView)
+                let page = try XCTUnwrap(descendants(host).compactMap { $0 as? DashboardPage }.first { !$0.isHidden })
+                let doc = try XCTUnwrap(page.documentView)
+                let navigationHeight: CGFloat
+                if #available(macOS 26, *) {
+                    navigationHeight = 0
+                } else {
+                    let selector = try XCTUnwrap(descendants(host).first { $0 is NSSegmentedControl })
+                    navigationHeight = try XCTUnwrap(selector.superview).frame.height
+                }
+                XCTAssertEqual(page.contentSize.height, size.height - navigationHeight, accuracy: 1)
+                XCTAssertEqual(window.frame.size, custom)
+                for control in descendants(doc).compactMap({ $0 as? NSControl }) where !control.isHiddenOrHasHiddenAncestor {
+                    let rect = control.convert(control.bounds, to: doc)
+                    XCTAssertGreaterThanOrEqual(rect.minX, -1)
+                    XCTAssertLessThanOrEqual(rect.maxX, doc.bounds.maxX + 1)
+                }
+            }
+        }
+    }
+
     func testNarrowWindowWithLargerTextKeepsContentInsideScrollableDocumentAndPreservesUserSize() throws {
         let application = NSApplication.shared
         let controller = ControlsWindow(target: application, enable: #selector(NSApplication.terminate(_:)),
@@ -15,6 +66,8 @@ final class ControlsLayoutTests: XCTestCase {
         let reading = Reading(id: "SIMULATED-LAYOUT", name: "Magic Keyboard with an intentionally long display label", symbol: "keyboard",
             percent: 100, state: .unknown, sampled: Date(), evidence: "SIMULATED", fullChargeEvidence: true)
         controller.update(readings: [reading], diagnostic: "SIMULATED")
+        controller.notifications.apply(NotificationReadiness(authorization: .notDetermined, alerts: .disabled,
+            style: .none, notificationCenter: .disabled, sound: .disabled, scheduledDelivery: .disabled))
         controller.notifications.showFeedback(.testSubmitted)
         controller.updateLogin(status: .requiresApproval)
         let window = try XCTUnwrap(controller.window)

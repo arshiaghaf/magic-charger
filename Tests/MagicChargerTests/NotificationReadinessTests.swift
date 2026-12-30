@@ -35,6 +35,35 @@ final class NotificationReadinessTests: XCTestCase {
         XCTAssertTrue(policy(.notDetermined).needsPermission)
     }
 
+    @MainActor func testDashboardExplainsPermissionAndManageRevealsControlsWithoutRequestingIt() throws {
+        let target = NSApplication.shared
+        let action = #selector(NSApplication.terminate(_:))
+        let controller = ControlsWindow(target: target, enable: action, test: action, updates: action,
+            loginSettings: action, quit: action, preferences: MenuBarPreferences(), alerts: NotificationPreferences(),
+            onChange: { _ in }, onAlertsChange: { _ in }, onLoginChange: { _ in }, notificationSettingsReader: { _ in })
+        let window = try XCTUnwrap(controller.window)
+        defer { window.close() }
+        window.setContentSize(NSSize(width: 360, height: 300))
+        let reading = Reading(id: "fixture", name: "Magic Mouse", symbol: "magicmouse",
+                              percent: 72, state: .idle, sampled: Date(), evidence: "fixture")
+        controller.update(readings: [reading], diagnostic: "")
+        controller.notifications.apply(policy(.notDetermined))
+        func descendants(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(descendants) }
+        let all = descendants(try XCTUnwrap(window.contentView))
+        let summary = try XCTUnwrap(all.compactMap { $0 as? NSTextField }.first {
+            $0.stringValue == "Enable notifications to receive reminders."
+        })
+        XCTAssertFalse(summary.isHiddenOrHasHiddenAncestor)
+        controller.notifications.apply(policy(.denied))
+        XCTAssertEqual(summary.stringValue, policy(.denied).summary)
+        let buttons = all.compactMap { $0 as? NSButton }
+        let manage = try XCTUnwrap(buttons.first { $0.accessibilityLabel() == "Manage charging alerts" })
+        manage.performClick(nil)
+        let settings = try XCTUnwrap(buttons.first { $0.accessibilityLabel() == "Notification Settings" })
+        XCTAssertFalse(settings.isHiddenOrHasHiddenAncestor)
+        XCTAssertTrue(settings.visibleRect.contains(settings.bounds))
+    }
+
     @MainActor func testControlsKeepSubmissionSeparateFromVisibleDelivery() {
         let controls = NotificationControls(target: NSApplication.shared, enable: #selector(NSApplication.terminate(_:)),
             test: #selector(NSApplication.terminate(_:)), alerts: NotificationPreferences(), onAlertsChange: { _ in }, readSettings: { _ in })
@@ -42,7 +71,7 @@ final class NotificationReadinessTests: XCTestCase {
         controls.showFeedback(.testSubmitted)
         func descendants(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(descendants) }
         let all = descendants(controls.view)
-        XCTAssertTrue(all.compactMap { $0 as? NSTextField }.contains { $0.stringValue.contains("Submission does not confirm a banner or sound") })
+        XCTAssertTrue(all.compactMap { $0 as? NSTextField }.contains { $0.stringValue.contains("Check Notification Center if you don’t see a banner or hear a sound.") })
         XCTAssertEqual(all.compactMap { $0 as? NSButton }.first { $0.title == "Send Test" }?.isEnabled, true)
         controls.apply(policy(.denied))
         XCTAssertEqual(all.compactMap { $0 as? NSButton }.first { $0.title == "Send Test" }?.isEnabled, false)
@@ -83,9 +112,22 @@ final class NotificationReadinessTests: XCTestCase {
         XCTAssertEqual(controls.lastFeedback, .automaticSubmitted)
         controls.showFeedback(.automaticFailed)
         XCTAssertFalse(label.isHidden)
-        XCTAssertTrue(label.stringValue.contains("Automatic notification submission failed"))
+        XCTAssertTrue(label.stringValue.contains("Couldn’t send a charging alert. Check Notifications in System Settings."))
         controls.showFeedback(nil)
         XCTAssertTrue(label.isHidden)
+    }
+
+    @MainActor func testGrantingPermissionClearsOutdatedInstructions() throws {
+        let action = #selector(NSApplication.terminate(_:))
+        let controls = NotificationControls(target: NSApplication.shared, enable: action,
+            test: action, alerts: NotificationPreferences(), onAlertsChange: { _ in })
+        let label = try XCTUnwrap(controls.view.arrangedSubviews.last as? NSTextField)
+        controls.apply(policy(.denied))
+        controls.showFeedback(.testBlocked)
+        XCTAssertFalse(label.isHidden)
+        controls.apply(policy(.authorized))
+        XCTAssertTrue(label.isHidden)
+        XCTAssertEqual(controls.lastFeedback, .testBlocked)
     }
 
     @MainActor func testPolicyRefreshIsNotPolledAndOlderRepliesCannotOverwriteNewerPolicy() async {
