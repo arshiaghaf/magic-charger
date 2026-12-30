@@ -26,22 +26,70 @@ final class MenuBarPresenter {
         return activeIDs.count
     }
 
+    private static func updateHeading(_ item: NSMenuItem, name: String, status: String, level: String?) {
+        let title = [name, status, level].compactMap { $0 }.joined(separator: " · ")
+        guard item.view == nil || item.title != title else { return }
+        item.title = title
+        let device = NSTextField(labelWithString: name)
+        device.font = .systemFont(ofSize: 13, weight: .semibold)
+        device.lineBreakMode = .byTruncatingMiddle
+        let state = NSTextField(labelWithString: status)
+        state.font = .systemFont(ofSize: 12)
+        state.textColor = .secondaryLabelColor
+        let charge = NSTextField(labelWithString: level ?? "")
+        charge.font = .monospacedDigitSystemFont(ofSize: 18, weight: .medium)
+        charge.alignment = .right
+        let trailing: CGFloat = level == nil ? 0 : 62
+        let width = min(340, max(270, device.fittingSize.width + trailing + 32))
+        let row = NSView(frame: NSRect(x: 0, y: 0, width: width, height: 50))
+        device.frame = NSRect(x: 14, y: 25, width: width - trailing - 28, height: 18)
+        state.frame = NSRect(x: 14, y: 8, width: width - trailing - 28, height: 16)
+        charge.frame = NSRect(x: width - 76, y: 13, width: 62, height: 24)
+        device.autoresizingMask = [.width]
+        state.autoresizingMask = [.width]
+        charge.autoresizingMask = [.minXMargin]
+        row.addSubview(device)
+        row.addSubview(state)
+        if level != nil { row.addSubview(charge) }
+        item.view = row
+    }
+
+    static func menu(name: String, status: String, level: String?, target: AnyObject) -> NSMenu {
+        let menu = NSMenu()
+        let summary = NSMenuItem.sectionHeader(title: name)
+        updateHeading(summary, name: name, status: status, level: level)
+        menu.addItem(summary)
+        menu.addItem(.separator())
+        func command(_ title: String, symbol: String, action: Selector, key: String) {
+            let entry = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
+            entry.target = target
+            entry.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        }
+        command("Show Accessories", symbol: "keyboard", action: #selector(AppDelegate.showAccessories), key: "1")
+        command("Settings…", symbol: "gearshape", action: #selector(AppDelegate.showSettings), key: ",")
+        menu.addItem(.separator())
+        command("Quit Magic Charger", symbol: "power", action: #selector(AppDelegate.quit), key: "q")
+        return menu
+    }
+
     private func present(_ r: Reading, content: MenuBarContent, showGlyph: Bool, target: AppDelegate) {
-        let title = "\(r.name) — \(content.status)"
+        let level = r.percent.map { "\($0)%" }
         let item: NSStatusItem
         if let existing = items[r.id] {
             item = existing
-            if let heading = item.menu?.items.first, heading.title != title { heading.title = title }
+            if let heading = item.menu?.items.first {
+                Self.updateHeading(heading, name: r.name, status: content.status, level: level)
+            }
         } else {
             item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
             items[r.id] = item
-            let menu = NSMenu(); menu.addItem(withTitle: title, action: nil, keyEquivalent: "")
-            menu.addItem(withTitle: "Settings…", action: #selector(AppDelegate.showSettings), keyEquivalent: ",").target = target
-            menu.addItem(withTitle: "Quit Magic Charger", action: #selector(AppDelegate.quit), keyEquivalent: "q").target = target
-            item.menu = menu
+            item.menu = Self.menu(name: r.name, status: content.status, level: level, target: target)
         }
-        if item.button?.title != content.title { item.button?.title = content.title }
-        if item.button?.imagePosition != .imageLeft { item.button?.imagePosition = .imageLeft }
+        if let button = item.button, button.title != content.title {
+            button.attributedTitle = MenuBarIcon.attributedTitle(content.title)
+        }
+        let position: NSControl.ImagePosition = !showGlyph ? .noImage : content.title.isEmpty ? .imageOnly : .imageLeft
+        if item.button?.imagePosition != position { item.button?.imagePosition = position }
         let imageSignature = "\(r.symbol):\(showGlyph)"
         if itemImageSignatures[r.id] != imageSignature {
             item.button?.image = showGlyph ? MenuBarIcon.image(symbol: r.symbol) : nil

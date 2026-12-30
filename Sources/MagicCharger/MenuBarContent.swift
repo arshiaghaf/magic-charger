@@ -11,10 +11,14 @@ struct MenuBarContent {
         // A reported 100% never makes an idle, unknown or stale reading visible.
         let full = reading.percent == 100
         status = full ? "Fully charged" : "Charging"
-        var components: [String] = []
-        if preferences.percentage { components.append(reading.percent.map { "\($0)%" } ?? "?") }
-        if preferences.statusEmoji { components.append(full ? "🔋" : "⚡️") }
-        title = components.joined(separator: " ")
+        title = Self.title(level: reading.percent.map { "\($0)%" } ?? "?", full: full, preferences: preferences)
         accessibilityLabel = "\(reading.name), \(status.lowercased()), \(reading.percent.map { "\($0) percent" } ?? "battery level unknown")"
+    }
+
+    static func title(level: String, full: Bool, preferences: MenuBarPreferences) -> String {
+        var parts: [String] = []
+        if preferences.percentage { parts.append(level) }
+        if preferences.statusEmoji { parts.append(full ? "🔋" : "⚡️") }
+        return parts.joined(separator: " ")
     }
 }
