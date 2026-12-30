@@ -37,7 +37,7 @@ final class GeneralControls: NSObject {
          onLoginChange: @escaping (Bool) -> Void) {
         self.onLoginChange = onLoginChange
         loginSettingsButton = NSButton(title: "Open Login Items…", target: target, action: loginSettings)
-        let generalTitle = DashboardStyle.title("General")
+        let generalTitle = DashboardStyle.sectionHeading("General", symbol: "gearshape")
         loginToggle.setAccessibilityHelp("Start Magic Charger automatically when you sign in. Off until you enable it.")
         loginHint.font = .systemFont(ofSize: 13); loginHint.textColor = .secondaryLabelColor
         loginSettingsButton.bezelStyle = .push; loginSettingsButton.isHidden = true
@@ -46,17 +46,11 @@ final class GeneralControls: NSObject {
         cancelLoginButton.setAccessibilityHelp("Remove the pending login item registration.")
         updatesButton = NSButton(title: "View Releases…", target: target, action: updates)
         updatesButton.keyEquivalent = "u"; updatesButton.keyEquivalentModifierMask = .command
-        updatesButton.setAccessibilityHelp("Open the official Magic Charger releases page in your browser.")
+        updatesButton.setAccessibilityHelp("View releases on GitHub in your browser.")
         loginToggle.setAccessibilityLabel("Launch at Login")
         automaticChecks.setAccessibilityLabel("Automatically check for updates")
-        func rowLabel(_ title: String) -> NSTextField {
-            let label = NSTextField(wrappingLabelWithString: title)
-            label.font = .systemFont(ofSize: 14)
-            label.setAccessibilityElement(false)
-            return label
-        }
-        let loginRow = DashboardStyle.settingRow(label: rowLabel("Launch at Login"), controls: [loginToggle])
-        automaticRow = DashboardStyle.settingRow(label: rowLabel("Automatic update checks"), controls: [automaticChecks])
+        let loginRow = DashboardStyle.settingRow(label: DashboardStyle.settingLabel("Launch at Login"), controls: [loginToggle])
+        automaticRow = DashboardStyle.settingRow(label: DashboardStyle.settingLabel("Automatic update checks"), controls: [automaticChecks])
         automaticRow.isHidden = true
         let approveRow = DashboardStyle.settingRow(label: NSView(), controls: [loginSettingsButton])
         let cancelRow = DashboardStyle.settingRow(label: NSView(), controls: [cancelLoginButton])
@@ -67,15 +61,16 @@ final class GeneralControls: NSObject {
         approveRow.widthAnchor.constraint(equalTo: loginActions.widthAnchor).isActive = true
         cancelRow.widthAnchor.constraint(equalTo: loginActions.widthAnchor).isActive = true
         loginActions.isHidden = true
-        let checkRow = DashboardStyle.settingRow(label: rowLabel("Updates"), controls: [updatesButton])
+        let checkRow = DashboardStyle.settingRow(label: DashboardStyle.settingLabel("Updates"), controls: [updatesButton])
         automaticChecks.isHidden = true
         for toggle in [loginToggle, automaticChecks] {
             toggle.controlSize = .regular
         }
         for button in [loginSettingsButton, cancelLoginButton, updatesButton] {
-            button.controlSize = .regular
+            button.controlSize = .large
             button.font = .systemFont(ofSize: 13, weight: .medium)
         }
+        updatesButton.font = .systemFont(ofSize: 14, weight: .medium)
         updateFeedback.font = .systemFont(ofSize: 13); updateFeedback.textColor = .secondaryLabelColor; updateFeedback.isHidden = true
         view = NSStackView(views: [generalTitle, loginRow, loginHint, loginActions, automaticRow, checkRow, updateFeedback]); view.orientation = .vertical; view.alignment = .leading; view.spacing = DashboardStyle.rowGap
         super.init()
@@ -85,7 +80,7 @@ final class GeneralControls: NSObject {
         view.setCustomSpacing(DashboardStyle.headingGap, after: loginActions)
         loginToggle.target = self; loginToggle.action = #selector(changeLogin(_:))
         cancelLoginButton.target = self; cancelLoginButton.action = #selector(cancelLogin)
-        for row in [loginRow, loginHint, loginActions, automaticRow, checkRow, updateFeedback] {
+        for row in [generalTitle, loginRow, loginHint, loginActions, automaticRow, checkRow, updateFeedback] {
             row.widthAnchor.constraint(equalTo: view.widthAnchor).isActive = true
         }
     }
@@ -105,8 +100,8 @@ final class GeneralControls: NSObject {
         switch status {
         case .enabled: loginHint.stringValue = ""
         case .notRegistered: loginHint.stringValue = ""
-        case .requiresApproval: loginHint.stringValue = "Approve Magic Charger in Login Items."
-        case .notFound: loginHint.stringValue = "Login item not found. Turn it on to retry."
+        case .requiresApproval: loginHint.stringValue = "Allow Magic Charger in System Settings under Login Items."
+        case .notFound: loginHint.stringValue = "Start monitoring automatically when you sign in."
         @unknown default: loginHint.stringValue = "Login item status unavailable."
         }
         if !feedback.isEmpty { loginHint.stringValue = feedback }
