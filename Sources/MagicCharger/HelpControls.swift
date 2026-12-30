@@ -45,7 +45,7 @@ final class HelpControls: NSObject {
         let heading = DashboardStyle.sectionHeading("Help", symbol: "questionmark.circle")
         heading.setAccessibilityElement(false)
         let disclosure = DashboardStyle.settingRow(label: heading, controls: [button])
-        (disclosure as? HoverRow)?.activate(button)
+        disclosure.activate(button)
         view = NSStackView(views: [disclosure, topics])
         view.orientation = .vertical
         view.alignment = .leading

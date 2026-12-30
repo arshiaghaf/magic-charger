@@ -171,7 +171,7 @@ enum DashboardStyle {
         return header
     }
 
-    static func settingRow(label: NSView, controls: [NSView]) -> NSStackView {
+    static func settingRow(label: NSView, controls: [NSView]) -> HoverRow {
         label.setContentHuggingPriority(.defaultLow, for: .horizontal)
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         for control in controls {

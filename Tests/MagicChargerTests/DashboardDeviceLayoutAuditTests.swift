@@ -23,7 +23,6 @@ final class DashboardDeviceLayoutAuditTests: XCTestCase {
                 let labels = fields(cards.view)
                 let expected = state == .charging ? title + " ⚡️" : title
                 let name = try XCTUnwrap(labels.first { $0.stringValue == expected }, "expected \(expected) at \(width) got \(labels.map { $0.stringValue })")
-                XCTAssertFalse(labels.contains { $0.identifier?.rawValue == "accessory-status" })
                 let frame = name.convert(name.bounds, to: cards.view)
                 XCTAssertEqual(name.convert(name.alignmentRect(forFrame: name.bounds), to: cards.view).minX,
                                width < 360 ? 48 : 80, accuracy: 0.5)

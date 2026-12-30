@@ -106,11 +106,7 @@ final class DeviceCards {
 
 /// Visual feedback only. The bell retains its own hit target.
 private final class DeviceRowBox: NSBox {
-    private var highlightRect: NSRect { bounds.insetBy(dx: -8, dy: 0) }
-    private lazy var fade = HoverFade { [weak self] _ in
-        guard let self else { return }
-        self.setNeedsDisplay(self.highlightRect)
-    }
+    private lazy var fade = rowHoverFade()
 
     override func mouseEntered(with event: NSEvent) { fade.set(true, in: self) }
     override func mouseExited(with event: NSEvent) { fade.set(false, in: self) }
@@ -119,9 +115,7 @@ private final class DeviceRowBox: NSBox {
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
-        guard fade.value > 0 else { return }
-        NSColor.labelColor.withAlphaComponent(0.06 * fade.value).setFill()
-        NSBezierPath(roundedRect: highlightRect, xRadius: cornerRadius, yRadius: cornerRadius).fill()
+        drawRowHighlight(fade.value, radius: cornerRadius)
     }
 }
 
@@ -146,9 +140,7 @@ private final class DeviceCard: NSObject {
         id = reading.id; self.onMuteChange = onMuteChange
         super.init()
         view.identifier = .init("accessory-card")
-        view.clipsToBounds = false
-        view.addTrackingArea(NSTrackingArea(rect: .zero, options: [.activeInKeyWindow, .inVisibleRect, .mouseEnteredAndExited],
-                                            owner: view, userInfo: nil))
+        view.trackRowHover()
         view.boxType = .custom; view.cornerRadius = 10; view.borderWidth = 0; view.borderColor = .separatorColor
         view.fillColor = .clear; view.contentViewMargins = .zero
         image.wantsLayer = true

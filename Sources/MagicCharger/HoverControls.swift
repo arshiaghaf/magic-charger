@@ -49,20 +49,37 @@ final class HoverFade {
     }
 }
 
-/// Only rows whose entire surface has one action should react to the pointer.
-final class HoverRow: NSStackView {
-    private weak var control: NSControl?
-    private var highlightRect: NSRect { bounds.insetBy(dx: -8, dy: 0) }
-    private lazy var fade = HoverFade { [weak self] _ in
-        guard let self else { return }
-        self.setNeedsDisplay(self.highlightRect)
-    }
-
-    func activate(_ control: NSControl) {
-        self.control = control
+extension NSView {
+    func trackRowHover() {
         clipsToBounds = false
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.activeInKeyWindow, .inVisibleRect, .mouseEnteredAndExited],
                                        owner: self, userInfo: nil))
+    }
+
+    private var rowHighlightRect: NSRect { bounds.insetBy(dx: -8, dy: 0) }
+
+    func rowHoverFade() -> HoverFade {
+        HoverFade { [weak self] _ in
+            guard let self else { return }
+            self.setNeedsDisplay(self.rowHighlightRect)
+        }
+    }
+
+    func drawRowHighlight(_ value: CGFloat, radius: CGFloat) {
+        guard value > 0 else { return }
+        NSColor.labelColor.withAlphaComponent(0.06 * value).setFill()
+        NSBezierPath(roundedRect: rowHighlightRect, xRadius: radius, yRadius: radius).fill()
+    }
+}
+
+/// Only rows with one action forward clicks to the control.
+final class HoverRow: NSStackView {
+    private weak var control: NSControl?
+    private lazy var fade = rowHoverFade()
+
+    func activate(_ control: NSControl) {
+        self.control = control
+        trackRowHover()
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? {
@@ -84,10 +101,7 @@ final class HoverRow: NSStackView {
     override func viewWillMove(toWindow newWindow: NSWindow?) { fade.finish(); super.viewWillMove(toWindow: newWindow) }
 
     override func draw(_ dirtyRect: NSRect) {
-        if fade.value > 0, control?.isEnabled == true {
-            NSColor.labelColor.withAlphaComponent(0.06 * fade.value).setFill()
-            NSBezierPath(roundedRect: highlightRect, xRadius: 8, yRadius: 8).fill()
-        }
+        if control?.isEnabled == true { drawRowHighlight(fade.value, radius: 8) }
         super.draw(dirtyRect)
     }
 }
