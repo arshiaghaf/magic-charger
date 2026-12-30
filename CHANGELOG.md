@@ -2,6 +2,13 @@
 
 This records public releases and historical source previews.
 
+## 2026.1229.1
+
+- Reworked the accessory dashboard with animated charging dials, clearer percentages, and consistent alignment.
+- Refined Settings, adaptive window sizing, and the live menu bar preview.
+- Improved charging indicators, notification controls, hover feedback, and keyboard navigation.
+- Fixed older-toolchain compatibility while retaining the macOS 14 deployment target.
+
 ## 2026.1228.3
 
 - Rebuilt the dashboard with a native toolbar and a cleaner, aligned accessory layout.
