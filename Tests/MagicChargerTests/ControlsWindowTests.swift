@@ -105,12 +105,12 @@ final class ControlsWindowTests: XCTestCase {
         XCTAssertEqual(cells.compactMap { $0 as? NSImageCell }.count, 1)
         XCTAssertTrue(try XCTUnwrap(cells.compactMap { $0 as? NSImageCell }.first).isAccessibilityHidden())
         XCTAssertEqual(cells.filter { !$0.isAccessibilityHidden() }.compactMap { $0.accessibilityValue() as? String },
-            ["Magic Mouse", "Charging", "79%"])
+            ["Magic Mouse", "79%, Charging"])
         func descendants(_ view: NSView) -> [NSView] {
             [view] + view.subviews.flatMap(descendants)
         }
         let all = descendants(try XCTUnwrap(window.contentView))
-        XCTAssertEqual(all.compactMap { $0 as? NSTextField }.first { $0.stringValue == "79%" }?.accessibilityLabel(), "79 percent")
+        XCTAssertEqual(all.compactMap { $0 as? NSTextField }.first { $0.stringValue == "79%" }?.accessibilityLabel(), "79 percent, Charging")
         let buttonTitles = Set(all.compactMap { $0 as? NSButton }.map(\.title) + all.compactMap { ($0 as? NSSwitch)?.accessibilityLabel() })
         XCTAssertTrue(buttonTitles.isSuperset(of: ["Send Test", "Quit Magic Charger", "Launch at Login", "Device icon", "Percentage", "Status emoji"]))
         window.close()
