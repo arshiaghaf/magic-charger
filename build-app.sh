@@ -8,7 +8,10 @@ CONFIGURATION="${CONFIGURATION:-debug}"
 case "$CONFIGURATION" in debug|release) ;; *) echo "CONFIGURATION must be debug or release" >&2; exit 2 ;; esac
 APP_VERSION="$(cat VERSION)"
 APP_BUILD="$(python3 scripts/release-version.py "$APP_VERSION")"
-swift build --force-resolved-versions --configuration "$CONFIGURATION"
+# Swift Build can stamp the deployment target as the SDK version. AppKit
+# uses the linked SDK to select modern control metrics and Liquid Glass.
+swift build --force-resolved-versions --configuration "$CONFIGURATION" \
+    -Xlinker -platform_version -Xlinker macos -Xlinker 14.0 -Xlinker "$(xcrun --sdk macosx --show-sdk-version)"
 BIN_DIR="$(swift build --configuration "$CONFIGURATION" --show-bin-path)"
 APP="build/Magic Charger.app"
 # Assemble a fresh bundle: stale nested code must never survive a rebuild.
