@@ -97,4 +97,4 @@ CI builds and tests the app and verifies bundle packaging. It cannot validate ph
 
 Magic Charger software and documentation, including compiled and generated forms, are licensed under the [MIT License](LICENSE). The app icon and DMG background artwork are [reserved separately](ARTWORK.md); some imagery and the runtime SF Symbol belong to Apple. The release bundle includes the upstream [Sparkle license and third-party notices](https://github.com/sparkle-project/Sparkle/blob/2.11.1/LICENSE).
 
-Copyright (c) 2026 Arshia Ghaf.
+Copyright (c) 2026-2027 Arshia Ghaf.

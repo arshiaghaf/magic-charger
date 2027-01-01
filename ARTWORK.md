@@ -2,7 +2,7 @@
 
 ## Magic Charger artwork
 
-© 2026 Arshia Ghaf. All rights reserved.
+© 2026-2027 Arshia Ghaf. All rights reserved.
 
 The following project artwork is excluded from the MIT License that covers the software and documentation, including compiled and generated forms:
 
